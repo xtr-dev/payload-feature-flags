@@ -3,6 +3,78 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.4.1",
+      "date": "2026-12-11",
+      "commit": "41be78f",
+      "breaking": false,
+      "groups": {
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "a non-numeric rollout percentage no longer puts every user in the rollout (#75)",
+            "commit": "650f5ef",
+            "hash": "650f5ef38d8006478ebcd934fc7d1a1459aff228",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name the upgrade notes for 0.4.1 (#78)",
+            "commit": "41be78f",
+            "hash": "41be78f209dbc148b8f40dfbd566ef008d5c8057",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "move the rollout percentage upgrade notes out of the 0.4.0 entry (#77)",
+            "commit": "2e49f52",
+            "hash": "2e49f529e5539777ab62aa655e3bd824e40bc2af",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "answer the last review stops in the README and move hook and type details to docs pages (#76)",
+            "commit": "6f4d92c",
+            "hash": "6f4d92cff093a74bed192b08ddcadd83373c2a19",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "version": "0.4.0",
       "date": "2026-12-11",
       "commit": "dd37b58",

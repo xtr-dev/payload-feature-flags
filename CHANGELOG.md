@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.1](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.0...v0.4.1) - 2026-12-11
+
+### Fixes
+- a non-numeric rollout percentage no longer puts every user in the rollout ([#75](https://github.com/xtr-dev/payload-feature-flags/issues/75)) ([650f5ef](https://github.com/xtr-dev/payload-feature-flags/commit/650f5ef38d8006478ebcd934fc7d1a1459aff228))
+
+### Other
+- name the upgrade notes for 0.4.1 ([#78](https://github.com/xtr-dev/payload-feature-flags/issues/78)) ([41be78f](https://github.com/xtr-dev/payload-feature-flags/commit/41be78f209dbc148b8f40dfbd566ef008d5c8057))
+- move the rollout percentage upgrade notes out of the 0.4.0 entry ([#77](https://github.com/xtr-dev/payload-feature-flags/issues/77)) ([2e49f52](https://github.com/xtr-dev/payload-feature-flags/commit/2e49f529e5539777ab62aa655e3bd824e40bc2af))
+- answer the last review stops in the README and move hook and type details to docs pages ([#76](https://github.com/xtr-dev/payload-feature-flags/issues/76)) ([6f4d92c](https://github.com/xtr-dev/payload-feature-flags/commit/6f4d92cff093a74bed192b08ddcadd83373c2a19))
+
 ## [0.4.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.3.0...v0.4.0) - 2026-12-11
 
 ### Breaking
