@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.3.0...v0.4.0) - 2026-12-11
+
+### Breaking
+- limit creating, changing and deleting flags to admin users by default ([#72](https://github.com/xtr-dev/payload-feature-flags/issues/72)) ([a72d50c](https://github.com/xtr-dev/payload-feature-flags/commit/a72d50cbf11cbdf22bc0efc3e9df19b147403249))
+
+### Fixes
+- refetch client hooks on argument change, encode flag names, validate variant weights ([#71](https://github.com/xtr-dev/payload-feature-flags/issues/71)) ([6b470a9](https://github.com/xtr-dev/payload-feature-flags/commit/6b470a9cd9641bdfe5b985b95be80c0d3e925d07))
+- **dev:** make the demo app type-check and build ([#69](https://github.com/xtr-dev/payload-feature-flags/issues/69)) ([2958f6e](https://github.com/xtr-dev/payload-feature-flags/commit/2958f6e59838733c6b67e86330c2ae578e225f3f))
+
+### Other
+- define terms before use, reorder the rollout walkthrough and move cache and hook details to docs/ ([#74](https://github.com/xtr-dev/payload-feature-flags/issues/74)) ([dd37b58](https://github.com/xtr-dev/payload-feature-flags/commit/dd37b582fa913e8493fae9715c59865353031a64))
+- add a rollout walkthrough, a hook behaviour table and printed types to the README ([#73](https://github.com/xtr-dev/payload-feature-flags/issues/73)) ([f990f89](https://github.com/xtr-dev/payload-feature-flags/commit/f990f8922d08d54c0d2eeadf25a85d73deae3292))
+- rewrite the README around evaluation rules, access defaults and a verified quick start ([#70](https://github.com/xtr-dev/payload-feature-flags/issues/70)) ([9a785ad](https://github.com/xtr-dev/payload-feature-flags/commit/9a785ad0deab46357226cac72b2301a86c631b2f))
+
 ## [0.3.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.2.1...v0.3.0) - 2026-11-27
 
 ### Breaking

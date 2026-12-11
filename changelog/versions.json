@@ -3,6 +3,127 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-11",
+      "commit": "dd37b58",
+      "breaking": true,
+      "groups": {
+        "breaking": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "limit creating, changing and deleting flags to admin users by default (#72)",
+            "commit": "a72d50c",
+            "hash": "a72d50cbf11cbdf22bc0efc3e9df19b147403249",
+            "author": "Bas",
+            "breaking": true,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ],
+        "features": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "limit creating, changing and deleting flags to admin users by default (#72)",
+            "commit": "a72d50c",
+            "hash": "a72d50cbf11cbdf22bc0efc3e9df19b147403249",
+            "author": "Bas",
+            "breaking": true,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ],
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "refetch client hooks on argument change, encode flag names, validate variant weights (#71)",
+            "commit": "6b470a9",
+            "hash": "6b470a9cd9641bdfe5b985b95be80c0d3e925d07",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "fix",
+            "scope": "dev",
+            "description": "make the demo app type-check and build (#69)",
+            "commit": "2958f6e",
+            "hash": "2958f6e59838733c6b67e86330c2ae578e225f3f",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "define terms before use, reorder the rollout walkthrough and move cache and hook details to docs/ (#74)",
+            "commit": "dd37b58",
+            "hash": "dd37b582fa913e8493fae9715c59865353031a64",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "add a rollout walkthrough, a hook behaviour table and printed types to the README (#73)",
+            "commit": "f990f89",
+            "hash": "f990f8922d08d54c0d2eeadf25a85d73deae3292",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "rewrite the README around evaluation rules, access defaults and a verified quick start (#70)",
+            "commit": "9a785ad",
+            "hash": "9a785ad0deab46357226cac72b2301a86c631b2f",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "version": "0.3.0",
       "date": "2026-11-27",
       "commit": "0aa1444",
