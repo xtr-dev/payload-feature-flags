@@ -1,6 +1,19 @@
 # @xtr-dev/payload-feature-flags
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/logo.svg" width="96" height="96" alt="">
+</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/@xtr-dev/payload-feature-flags"><img src="https://img.shields.io/npm/v/@xtr-dev/payload-feature-flags" alt="npm version"></a>
+  <a href="https://github.com/xtr-dev/payload-feature-flags/actions/workflows/ci.yml"><img src="https://github.com/xtr-dev/payload-feature-flags/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://payloadcms.com"><img src="https://img.shields.io/npm/dependency-version/@xtr-dev/payload-feature-flags/peer/payload" alt="Payload peer dependency range"></a>
+  <a href="https://github.com/xtr-dev/payload-feature-flags#license"><img src="https://img.shields.io/npm/l/@xtr-dev/payload-feature-flags" alt="License"></a>
+  <a href="https://xtr-dev.github.io/payload-plugins/feature-flags/"><img src="https://img.shields.io/badge/docs-xtr--dev.github.io-informational" alt="Documentation"></a>
+</p>
+
 Feature flags for Payload CMS v3, stored in a collection in your own database and edited in the admin panel. It is for Payload apps that want on/off switches, percentage rollouts and weighted variants without an external flag service.
+
+<p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flags-overview.png" width="820" alt="The plugin's dashboard in the Payload admin panel: a table of six flags with their status, description, enabled checkbox, rollout percentage, variant count and tags, and totals underneath."></p>
 
 A flag has an on/off state, an optional rollout percentage and optional variants. A variant is a named alternative with a weight, such as `two-step` and `one-page` for a checkout. The plugin assigns users to rollouts and variants by hashing the flag name and a user ID you pass, so the same user always gets the same result. You read flags with server functions, or with React hooks in client components, and the plugin adds a dashboard page to the admin panel.
 
@@ -125,6 +138,9 @@ This example continues with the `new-checkout` flag from the quick start. It giv
 
 1. In the admin panel, open the `new-checkout` flag and tick **Enabled**. **Rollout Percentage** and **Variants** are shown while it is ticked. Set **Rollout Percentage** to `20`.
 2. Under **Variants**, add `two-step` with weight `50` and `one-page` with weight `50`, and save. Weights are percentages and may total at most 100.
+
+   <p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flag-edit-rollout-variants.png" width="820" alt="The edit form of the new-checkout flag: Enabled ticked, Rollout Percentage set to 20, and two variants, two-step and one-page, each with weight 50."></p>
+
 3. Give anonymous visitors an ID, because the plugin does not create one. Set a cookie in `proxy.ts`, next to your `app` directory (`middleware.ts` and `export function middleware` before Next.js 16):
 
    ```typescript
@@ -352,7 +368,7 @@ const { variant } = useVariantSelection('new-checkout', userId, { source: 'publi
 
 The hooks send requests like this one. `no-such-flag` stands for a name without a flag:
 
-```
+```text
 GET /api/feature-flags/evaluate?names=new-checkout,no-such-flag&userId=visitor-8
 
 {
