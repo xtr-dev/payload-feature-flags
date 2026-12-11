@@ -1,16 +1,18 @@
 import type { SanitizedPermissions } from 'payload'
 
+import { formatAdminURL } from 'payload/shared'
 import React from 'react'
 
 import type { FeatureFlagDocument } from '../types/index.js'
 
+import { DASHBOARD_FLAG_LIMIT } from './constants.js'
 import FeatureFlagsClient from './FeatureFlagsClient.js'
 
 async function fetchInitialFlags(payload: any, collectionSlug: string): Promise<FeatureFlagDocument[]> {
   try {
     const result = await payload.find({
       collection: collectionSlug,
-      limit: 1000,
+      limit: DASHBOARD_FLAG_LIMIT,
       sort: 'name',
     })
 
@@ -40,6 +42,14 @@ export async function renderFeatureFlagsOverview({
 }: RenderFeatureFlagsOverviewArgs) {
   // Security check: User must be logged in
   if (!user) {
+    // Both parts of the login path are configurable (`routes.admin` and
+    // `admin.routes.login`), so the link is built from the config. Payload's
+    // defaults are spelled out for callers that pass a partial config.
+    const loginURL = formatAdminURL({
+      adminRoute: payload?.config?.routes?.admin ?? '/admin',
+      path: payload?.config?.admin?.routes?.login ?? '/login',
+    })
+
     return (
       <div style={{
         backgroundColor: 'var(--theme-error-50)',
@@ -57,7 +67,7 @@ export async function renderFeatureFlagsOverview({
           You must be logged in to view the Feature Flags Dashboard.
         </p>
         <a
-          href="/admin/login"
+          href={loginURL}
           style={{
             backgroundColor: 'var(--theme-error-500)',
             borderRadius: '0.375rem',
@@ -111,7 +121,7 @@ export async function renderFeatureFlagsOverview({
       canUpdate={canUpdateFeatureFlags}
       collectionSlug={collectionSlug}
       initialFlags={initialFlags}
-      maxFlags={100}
+      maxFlags={DASHBOARD_FLAG_LIMIT}
     />
   )
 }

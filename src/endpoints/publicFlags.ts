@@ -47,15 +47,22 @@ export function resolveVariant(flagName: string, userId: string, enabled: boolea
   return enabled ? selectVariantForUser(flagName, userId, variants) : null
 }
 
-/** Reads `names` (comma separated, or repeated) from the query string. */
+/**
+ * Reads the requested flag names from the query string. Two parameters are
+ * accepted and may be mixed:
+ * - `names`: a comma-separated list, split and trimmed. A name that itself
+ *   contains a comma cannot be written this way.
+ * - `name`: one flag name per parameter, repeated for more names and taken
+ *   exactly as sent, so it can carry a name with commas or outer whitespace.
+ */
 function readNames(req: PayloadRequest): string[] {
-  const url = new URL(req.url ?? '', 'http://localhost')
-  const names = url.searchParams
+  const { searchParams } = new URL(req.url ?? '', 'http://localhost')
+  const listed = searchParams
     .getAll('names')
     .flatMap((value) => value.split(','))
     .map((name) => name.trim())
-    .filter((name) => name.length > 0)
-  return Array.from(new Set(names))
+  const single = searchParams.getAll('name')
+  return Array.from(new Set([...listed, ...single].filter((name) => name.length > 0)))
 }
 
 function readUserId(req: PayloadRequest): string | undefined {
@@ -66,7 +73,8 @@ function readUserId(req: PayloadRequest): string | undefined {
 
 /**
  * Builds the public `GET /api/<collection>/evaluate?names=a,b&userId=u`
- * endpoint used by the client hooks. It reads the collection with
+ * endpoint used by the client hooks (`name=a&name=b` is the alternative for
+ * names that contain a comma). It reads the collection with
  * `overrideAccess`, so the collection's own `read` access can stay closed to
  * visitors. Callers must name the flags they want: the endpoint never lists
  * every flag. Every requested name is answered, and a name with no flag gets
@@ -77,7 +85,7 @@ export function createPublicFlagsEndpoint(collectionSlug: string): Endpoint {
     handler: async (req) => {
       const names = readNames(req)
       if (names.length === 0) {
-        return Response.json({ error: 'Pass the flag names to check in `names`.' }, { status: 400 })
+        return Response.json({ error: 'Pass the flag names to check in `names` (comma separated) or in one `name` parameter per flag.' }, { status: 400 })
       }
       if (names.length > MAX_PUBLIC_FLAG_NAMES) {
         return Response.json(

@@ -1,7 +1,7 @@
 'use client'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { FeatureFlag} from '../utils/mappers.js';
+import type { FeatureFlag } from '../utils/mappers.js'
 
 import { isUserInRolloutBucket, selectVariantForUser } from '../bucketing.js'
 import { toFeatureFlag } from '../utils/mappers.js'
@@ -34,24 +34,70 @@ interface PublicFlagResponse {
   variant?: null | string
 }
 
+type RequestConfig = { apiPath: string; collectionSlug: string; serverURL: string }
+
+/**
+ * Whether a name can travel in the endpoint's comma-separated `names`
+ * parameter: the server splits that value on commas and trims each part, so a
+ * name holding a comma or surrounding whitespace would come back changed.
+ */
+function fitsCommaSeparatedList(name: string): boolean {
+  return !name.includes(',') && name === name.trim()
+}
+
 /**
  * URL of the plugin's public endpoint for the given flag names, optionally
  * resolving variant and rollout for `userId`.
+ *
+ * Names are sent as one comma-separated `names` value when every name
+ * survives that format, which is the only form plugin versions up to 0.3.0
+ * understand, so a front end can be upgraded before a separately deployed
+ * Payload server. Otherwise each name gets its own `name` parameter, which the
+ * endpoint reads verbatim.
  */
-export function buildPublicFlagsURL(
-  config: { apiPath: string; collectionSlug: string; serverURL: string },
-  names: string[],
-  userId?: string,
-): string {
-  const params = new URLSearchParams({ names: names.join(',') })
+export function buildPublicFlagsURL(config: RequestConfig, names: string[], userId?: string): string {
+  const params = new URLSearchParams()
+  if (names.every(fitsCommaSeparatedList)) {
+    params.set('names', names.join(','))
+  } else {
+    for (const name of names) {
+      params.append('name', name)
+    }
+  }
   if (userId !== undefined) {
     params.set('userId', userId)
   }
   return `${config.serverURL}${config.apiPath}/${config.collectionSlug}/evaluate?${params.toString()}`
 }
 
+/**
+ * URL of Payload's REST API for the flags with the given names.
+ *
+ * Each name is its own element of the `in` array. Payload splits a plain
+ * `where[name][in]=a,b` string on commas, which would cut a name that
+ * contains one in two, and leaves array elements as they are. Names are
+ * percent-encoded so `&`, `#`, `+` and spaces reach the server as part of the
+ * name instead of ending or altering the parameter.
+ */
+export function buildCollectionFlagsURL(config: RequestConfig, names: string[]): string {
+  const filters = names.map((name, index) => `where[name][in][${index}]=${encodeURIComponent(name)}`)
+  return `${config.serverURL}${config.apiPath}/${config.collectionSlug}?${[...filters, `limit=${MAX_FLAGS_PER_REQUEST}`].join('&')}`
+}
+
+/** URL of Payload's REST API for the one flag with the given name, percent-encoded like the list request. */
+export function buildCollectionFlagURL(config: RequestConfig, name: string): string {
+  return `${config.serverURL}${config.apiPath}/${config.collectionSlug}?where[name][equals]=${encodeURIComponent(name)}&limit=1`
+}
+
+/**
+ * Most flags `useFeatureFlags` asks the REST API for in one request. It
+ * matches the `arrayLimit` Payload parses query strings with, so every
+ * requested name still arrives as an array element.
+ */
+const MAX_FLAGS_PER_REQUEST = 1000
+
 async function fetchPublicFlags(
-  config: { apiPath: string; collectionSlug: string; serverURL: string },
+  config: RequestConfig,
   names: string[],
   userId?: string,
 ): Promise<Record<string, PublicFlagResponse>> {
@@ -92,8 +138,25 @@ function getConfig(options?: FeatureFlagOptions) {
   }
 }
 
+const namesOf = (flags: Partial<FeatureFlag>[]): string[] =>
+  flags.map((flag) => flag.name).filter((name): name is string => Boolean(name))
+
+interface FlagListState {
+  error: null | string
+  flags: Partial<FeatureFlag>[]
+  loading: boolean
+  /** The request (source, URL parts and names) these results answer; `null` before the first answer. */
+  requestKey: null | string
+}
+
 /**
- * Hook to fetch all active feature flags from the API
+ * Fetches the flags named in `initialFlags` in one request and returns them
+ * in the same order. A flag that is not found keeps the object passed for it,
+ * so its other fields act as fallback values.
+ *
+ * A new request is sent when the list of names (or the source, slug or URL
+ * options) changes. Fallback values are read when a request is sent; changing
+ * only those does not send one. An empty list sends no request.
  */
 export function useFeatureFlags(
   initialFlags: Partial<FeatureFlag>[],
@@ -106,81 +169,97 @@ export function useFeatureFlags(
 } {
   const { apiPath, collectionSlug, serverURL } = getConfig(options)
   const source = options?.source ?? 'collection'
-  const [flags, setFlags] = useState<Partial<FeatureFlag>[]>(initialFlags)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<null | string>(null)
 
-  // Use ref to store initialFlags to avoid re-creating fetchFlags on every render
+  // Callers usually pass an array literal, which is a new object on every
+  // render. Keying the request on the names it holds, as a string, sends a
+  // request when the names change and not on every render.
+  const namesKey = JSON.stringify(namesOf(initialFlags))
+  const hasNames = namesKey !== '[]'
+  const requestKey = JSON.stringify([source, serverURL, apiPath, collectionSlug, namesKey])
+
+  const [state, setState] = useState<FlagListState>({
+    error: null,
+    flags: initialFlags,
+    loading: hasNames,
+    requestKey: null,
+  })
+
+  // The fetch reads the list from a ref so that it sees the current fallback
+  // values without the array's identity being one of its dependencies.
   const initialFlagsRef = useRef(initialFlags)
-
-  // Update ref when initialFlags changes (but won't trigger re-fetch)
   useEffect(() => {
     initialFlagsRef.current = initialFlags
   }, [initialFlags])
 
-  const fetchFlags = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
+  // Number of the most recent request. An answer to an earlier request (for a
+  // list the component no longer asks for) is dropped instead of overwriting
+  // the answer to the current one.
+  const latestRequest = useRef(0)
 
-      const names = initialFlagsRef.current.map(f => f.name).filter((name): name is string => Boolean(name))
+  const fetchFlags = useCallback(async () => {
+    const requested = initialFlagsRef.current
+    const names = namesOf(requested)
+    const requestNumber = ++latestRequest.current
+    const finish = (result: Pick<FlagListState, 'error' | 'flags'>) => {
+      if (requestNumber === latestRequest.current) {
+        setState({ ...result, loading: false, requestKey })
+      }
+    }
+
+    // Without names there is nothing to look up. The REST query would have no
+    // filter and return every flag, none of which the caller asked for.
+    if (names.length === 0) {
+      finish({ error: null, flags: requested })
+      return
+    }
+
+    setState((previous) => ({ ...previous, error: null, loading: true }))
+    try {
+      const config = { apiPath, collectionSlug, serverURL }
+      const found = new Map<string, Partial<FeatureFlag>>()
 
       if (source === 'public') {
-        // The public endpoint only answers for named flags.
-        if (names.length === 0) {
-          setFlags(initialFlagsRef.current)
-          return
+        const publicFlags = await fetchPublicFlags(config, names)
+        for (const name of names) {
+          const fetched = publicFlags[name]
+          if (fetched) {
+            found.set(name, { name: fetched.name, enabled: fetched.enabled })
+          }
         }
-        const publicFlags = await fetchPublicFlags({ apiPath, collectionSlug, serverURL }, names)
-        setFlags(initialFlagsRef.current.map(initialFlag => {
-          const fetched = initialFlag.name ? publicFlags[initialFlag.name] : undefined
-          return fetched ? { name: fetched.name, enabled: fetched.enabled } : initialFlag
-        }))
-        return
+      } else {
+        const response = await fetch(buildCollectionFlagsURL(config, names))
+        if (!response.ok) {
+          throw new Error(`Failed to fetch feature flags: ${response.statusText}`)
+        }
+        const result = await response.json()
+        if (result.docs && Array.isArray(result.docs)) {
+          result.docs.forEach((doc: any) => {
+            found.set(doc.name, toFeatureFlag(doc))
+          })
+        }
       }
 
-      // Use Payload's native collection API
-      const query = names.length > 0
-        ? `?where[name][in]=${names.join(',')}&limit=1000`
-        : '?limit=1000'
-
-      const response = await fetch(`${serverURL}${apiPath}/${collectionSlug}${query}`)
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch feature flags: ${response.statusText}`)
-      }
-
-      const result = await response.json()
-
-      // Create a map of fetched flags by name for quick lookup
-      const fetchedFlagsMap = new Map<string, Partial<FeatureFlag>>()
-      if (result.docs && Array.isArray(result.docs)) {
-        result.docs.forEach((doc: any) => {
-          fetchedFlagsMap.set(doc.name, toFeatureFlag(doc))
-        })
-      }
-
-      // Sort flags based on the order of names in initialFlags
-      const sortedFlags = initialFlagsRef.current.map(initialFlag => {
-        const fetchedFlag = fetchedFlagsMap.get(initialFlag.name!)
-        // Use fetched flag if available, otherwise keep the initial flag
-        return fetchedFlag || initialFlag
+      finish({
+        error: null,
+        flags: requested.map((flag) => (flag.name ? found.get(flag.name) : undefined) ?? flag),
       })
-
-      setFlags(sortedFlags)
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
-      setError(errorMessage)
-    } finally {
-      setLoading(false)
+      finish({ error: err instanceof Error ? err.message : 'Unknown error occurred', flags: requested })
     }
-  }, [serverURL, apiPath, collectionSlug, source]) // Remove initialFlags from dependencies
+    // namesKey stands in for the names read from the ref: see its declaration.
+  }, [serverURL, apiPath, collectionSlug, source, namesKey, requestKey])
 
   useEffect(() => {
     void fetchFlags()
   }, [fetchFlags])
 
-  return { error, flags, loading, refetch: fetchFlags }
+  // The effect above runs after the render in which the arguments changed.
+  // During that render the stored results still belong to the previous list,
+  // so the hook reports the new list as loading with its fallback values.
+  if (state.requestKey !== requestKey) {
+    return { error: null, flags: initialFlags, loading: hasNames, refetch: fetchFlags }
+  }
+  return { error: state.error, flags: state.flags, loading: state.loading, refetch: fetchFlags }
 }
 
 /**
@@ -203,20 +282,24 @@ export function useFeatureFlag(
   return { error, flag, isEnabled, loading }
 }
 
-interface SingleFlagState {
+interface SingleFlagResult {
   error: null | string
   flag: FeatureFlag | null
   /** Server-resolved rollout result; only set when reading from the public endpoint with a userId. */
   inRollout?: boolean
-  loading: boolean
-  refetch: () => Promise<void>
   /** Server-resolved variant; only set when reading from the public endpoint with a userId. */
   variant?: null | string
+}
+
+interface SingleFlagState extends SingleFlagResult {
+  loading: boolean
+  refetch: () => Promise<void>
 }
 
 /**
  * Fetches one flag from the configured source. With `source: 'public'` and a
  * `userId`, the endpoint also resolves the variant and rollout for that user.
+ * A new request is sent when the name, that `userId` or the options change.
  */
 function useSingleFeatureFlag(
   flagName: string,
@@ -225,65 +308,76 @@ function useSingleFeatureFlag(
 ): SingleFlagState {
   const { apiPath, collectionSlug, serverURL } = getConfig(options)
   const source = options?.source ?? 'collection'
-  const [flag, setFlag] = useState<FeatureFlag | null>(null)
-  const [variant, setVariant] = useState<null | string | undefined>(undefined)
-  const [inRollout, setInRollout] = useState<boolean | undefined>(undefined)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<null | string>(null)
+  const requestKey = JSON.stringify([source, serverURL, apiPath, collectionSlug, flagName, userId ?? null])
+
+  const [state, setState] = useState<{ loading: boolean; requestKey: null | string } & SingleFlagResult>({
+    error: null,
+    flag: null,
+    loading: true,
+    requestKey: null,
+  })
+
+  // Number of the most recent request, so that a late answer for a previous
+  // name or user cannot overwrite the answer for the current one.
+  const latestRequest = useRef(0)
 
   const fetchFlag = useCallback(async () => {
+    const requestNumber = ++latestRequest.current
+    const finish = (result: SingleFlagResult) => {
+      if (requestNumber === latestRequest.current) {
+        setState({ ...result, loading: false, requestKey })
+      }
+    }
+    const notFound: SingleFlagResult = { error: `Feature flag '${flagName}' not found`, flag: null }
+
+    setState((previous) => ({ ...previous, error: null, loading: true }))
     try {
-      setLoading(true)
-      setError(null)
+      const config = { apiPath, collectionSlug, serverURL }
 
       if (source === 'public') {
-        const publicFlags = await fetchPublicFlags({ apiPath, collectionSlug, serverURL }, [flagName], userId)
+        const publicFlags = await fetchPublicFlags(config, [flagName], userId)
         const fetched = publicFlags[flagName]
-        if (fetched) {
-          setFlag({ name: fetched.name, enabled: fetched.enabled })
-          setVariant(fetched.variant)
-          setInRollout(fetched.inRollout)
-        } else {
-          setFlag(null)
-          setVariant(undefined)
-          setInRollout(undefined)
-          setError(`Feature flag '${flagName}' not found`)
-        }
+        finish(
+          fetched
+            ? {
+                error: null,
+                flag: { name: fetched.name, enabled: fetched.enabled },
+                inRollout: fetched.inRollout,
+                variant: fetched.variant,
+              }
+            : notFound,
+        )
         return
       }
 
-      // Use Payload's native collection API with query filter
-      const response = await fetch(
-        `${serverURL}${apiPath}/${collectionSlug}?where[name][equals]=${flagName}&limit=1`
-      )
-
+      const response = await fetch(buildCollectionFlagURL(config, flagName))
       if (!response.ok) {
         throw new Error(`Failed to fetch feature flag: ${response.statusText}`)
       }
-
       const result = await response.json()
-
-      if (result.docs && result.docs.length > 0) {
-        const doc = result.docs[0]
-        setFlag(toFeatureFlag(doc))
-      } else {
-        setFlag(null)
-        setError(`Feature flag '${flagName}' not found`)
-      }
+      finish(
+        result.docs && result.docs.length > 0
+          ? { error: null, flag: toFeatureFlag(result.docs[0]) }
+          : notFound,
+      )
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
-      setError(errorMessage)
-      setFlag(null)
-    } finally {
-      setLoading(false)
+      finish({ error: err instanceof Error ? err.message : 'Unknown error occurred', flag: null })
     }
-  }, [serverURL, apiPath, collectionSlug, flagName, source, userId])
+  }, [serverURL, apiPath, collectionSlug, flagName, source, userId, requestKey])
 
   useEffect(() => {
     void fetchFlag()
   }, [fetchFlag])
 
-  return { error, flag, inRollout, loading, refetch: fetchFlag, variant }
+  // The effect above runs after the render in which the arguments changed.
+  // During that render the stored flag still belongs to the previous name or
+  // user, and evaluating it under the new name would give a wrong variant or
+  // rollout result, so the hook reports loading with no flag instead.
+  if (state.requestKey !== requestKey) {
+    return { error: null, flag: null, loading: true, refetch: fetchFlag }
+  }
+  const { requestKey: _answered, ...result } = state
+  return { ...result, refetch: fetchFlag }
 }
 
 /**

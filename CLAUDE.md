@@ -31,8 +31,9 @@ Other modules:
 - `src/endpoints/publicFlags.ts`: `GET /api/<collection>/evaluate?names=..&userId=..` (`publicEndpoint`). Reads with `overrideAccess`, returns only name/enabled (+ variant/inRollout), answers unknown names as disabled.
 - `src/cache.ts`: `FeatureFlagsCache` interface and the Next.js `unstable_cache` implementation; invalidated from the collection's `afterChange`/`afterDelete` hooks via `revalidateTag(tag, { expire: 0 })`.
 - `src/types/index.ts`: `FeatureFlag` (what helpers and hooks return, no nulls, no id/timestamps) and `FeatureFlagDocument` (the stored document, nullable optional fields). `dev/types.test-d.ts` checks both against `dev/payload-types.ts`; it runs with `pnpm test` (Vitest typecheck).
+- `src/validation.ts`: `validateVariantWeights`, the `variants` field's validation (total at most 100; skipped on the server when the stored weights are unchanged, so flags saved before the check can still be toggled).
 - `src/utils/mappers.ts`: `toFeatureFlag` turns a document into a `FeatureFlag`, shared by client and server.
-- The plugin stores its settings under `config.custom.payloadFeatureFlags` (`collectionSlug`, `cache`); the server helpers read them from there. With `disabled: true` the collection is still added (schema stays stable) but the root view and endpoint are not.
+- The plugin stores its settings under `config.custom.payloadFeatureFlags` (`collectionSlug`, `cache`); the server helpers read them from there. With `disabled: true` the collection is still added (schema stays stable) but the root view, the custom list view and the endpoint are not.
 
 Tests live in `dev/` next to the demo app (`dev/payload.config.ts`, SQLite). The dev config sets `typescript.declare: false`, so `dev/payload-types.ts` does not augment Payload's types: the Local API is untyped there, and code that needs the app's document types imports them from that file.
 

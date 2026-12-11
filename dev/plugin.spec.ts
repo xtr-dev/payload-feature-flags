@@ -77,6 +77,19 @@ describe('enableCustomListView', () => {
     expect(components?.views?.list).toBeUndefined()
   })
 
+  test('is left out when the plugin is disabled, like the other admin additions', () => {
+    const config = applyPlugin({
+      collectionOverrides: { admin: { components: { beforeList: ['./Foo'] } } },
+      disabled: true,
+      enableCustomListView: true,
+    })
+
+    const components = featureFlagsCollection(config).admin?.components
+    expect(components?.views?.list).toBeUndefined()
+    // Components the host configured itself are not the plugin's to remove.
+    expect(components?.beforeList).toEqual(['./Foo'])
+  })
+
   test('user admin overrides still replace the plugin defaults', () => {
     const config = applyPlugin({
       collectionOverrides: {
