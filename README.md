@@ -98,7 +98,7 @@ The plugin does not depend on Next.js directly. The admin dashboard needs it bec
 
    The page shows `new-product-page is on`. Untick **Enabled**, save and reload, and it shows `off`. A flag that does not exist also reads as `off`.
 
-The server helpers work for every visitor. The client hooks do not work for logged-out visitors until you change the collection's access or turn on the public endpoint. See [Access control](#access-control).
+The server helpers work for every visitor. Changing flags needs a user of the admin auth collection, and any logged-in user of any auth collection can read them over the API. The client hooks do not work for logged-out visitors until you change the collection's access or turn on the public endpoint. See [Access control](#access-control).
 
 ## How a flag is evaluated
 
@@ -159,21 +159,28 @@ A bucket is a number from 0 to 99 that the plugin derives from the flag name and
 
 ## Access control
 
-The plugin sets no access rules on the collection, so Payload's default applies: every operation (`read`, `create`, `update`, `delete`) requires a logged-in user, and any logged-in user is allowed. Two consequences:
+The plugin's default access rules for the collection are:
+
+| Operation | Who is allowed |
+| --- | --- |
+| `create`, `update`, `delete` | A logged-in user of the admin auth collection: the collection named in Payload's `admin.user`, which is `users` unless you changed it. |
+| `read` | Any logged-in user of any auth collection. This is Payload's own default. |
+
+Two consequences:
 
 - Logged-out visitors cannot read flags over the REST or GraphQL API. The [client hooks](#reading-flags-in-client-components) read the REST API by default, so for a logged-out visitor they return an error and every flag reads as off.
-- If your app has an auth collection for customers or members, those users can create, change and delete flags until you restrict it.
+- Every user of the admin auth collection can change flags, whatever role fields you gave that collection. Users of other auth collections, such as customers or members, can read whole flags but get `403 Forbidden` on writes.
 
-Set your own rules through `collectionOverrides.access`. Operations you leave out keep Payload's default.
+Set your own rules through `collectionOverrides.access`. Operations you leave out keep the defaults above.
 
 ```typescript
 payloadFeatureFlags({
   collectionOverrides: {
     access: {
-      // Only users from the `admins` auth collection can change flags.
-      create: ({ req: { user } }) => user?.collection === 'admins',
-      update: ({ req: { user } }) => user?.collection === 'admins',
-      delete: ({ req: { user } }) => user?.collection === 'admins',
+      // Keep whole flags (percentages, weights, metadata) away from customers.
+      read: ({ req: { user } }) => user?.collection === 'users',
+      // Narrow changes further, here with a `role` field of your own on `users`.
+      update: ({ req: { user } }) => user?.collection === 'users' && user.role === 'admin',
     },
   },
 })
@@ -402,7 +409,8 @@ Changing `enableRollouts`, `enableVariants`, the slug or the fields changes the 
 - `admin` is merged over the plugin's defaults (`group: 'Configuration'`, `useAsTitle: 'name'` and a description).
 - `endpoints` are kept, and the public endpoint is added after them.
 - `hooks` are kept. With `cache` on, the plugin's cache-clearing hooks run after your `afterChange` and `afterDelete` hooks.
-- Everything else, such as `access` and `versions`, is passed to Payload as given.
+- `access` is merged per operation over the plugin's defaults. See [Access control](#access-control).
+- Everything else, such as `versions`, is passed to Payload as given.
 
 ```typescript
 payloadFeatureFlags({
@@ -487,6 +495,27 @@ Neither type includes fields added through `collectionOverrides.fields`. For tho
 - **The database reports a missing `feature_flags` table.** Create and run a migration. See [Quick start](#quick-start), step 4.
 
 ## Upgrading
+
+### To 0.4.0
+
+0.4.0 limits `create`, `update` and `delete` on the flags collection to users of the admin auth collection (`admin.user`, `users` by default). Before 0.4.0 the plugin set no access rules, so any logged-in user of any auth collection could change flags.
+
+- If your app has one auth collection, nothing changes.
+- Users of other auth collections, including their API keys, get `403 Forbidden` when they create, change or delete a flag over REST or GraphQL, and Local API calls made with `overrideAccess: false` for such a user are refused. Reading is unchanged.
+- Access functions you set in `collectionOverrides.access` are used as before. Operations you did not set get the new default instead of Payload's.
+- To keep the old behaviour, set the three operations yourself:
+
+  ```typescript
+  payloadFeatureFlags({
+    collectionOverrides: {
+      access: {
+        create: ({ req }) => Boolean(req.user),
+        update: ({ req }) => Boolean(req.user),
+        delete: ({ req }) => Boolean(req.user),
+      },
+    },
+  })
+  ```
 
 ### To 0.3.0
 

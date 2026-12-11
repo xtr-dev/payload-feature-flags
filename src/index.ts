@@ -1,4 +1,4 @@
-import type { CollectionConfig, Config, Field } from 'payload'
+import type { Access, CollectionConfig, Config, Field } from 'payload'
 
 import { type FeatureFlagsCache, type NextCacheOptions, resolveCacheOption } from './cache.js'
 import { createPublicFlagsEndpoint } from './endpoints/publicFlags.js'
@@ -46,7 +46,10 @@ export type PayloadFeatureFlagsConfig = {
    */
   cache?: boolean | FeatureFlagsCache | NextCacheOptions
   /**
-   * Override collection configuration
+   * Override collection configuration. `access` is merged per operation with
+   * the plugin's defaults: `create`, `update` and `delete` are limited to
+   * users of the admin auth collection (`admin.user`), and `read` is left to
+   * Payload's default (any logged-in user).
    */
   collectionOverrides?: CollectionOverrides
   /**
@@ -90,6 +93,21 @@ export type PayloadFeatureFlagsConfig = {
    */
   publicEndpoint?: boolean
 }
+
+/**
+ * Default `create`, `update` and `delete` access for the flags collection:
+ * only a user of the auth collection that logs in to the admin panel.
+ *
+ * Payload's own default lets any logged-in user write, and "logged in"
+ * includes every auth collection. In an app with a `customers` or `members`
+ * collection that would let those users switch flags over the REST API.
+ *
+ * The admin collection is read from the sanitized config on each request, not
+ * from the config the plugin receives, so it is right whatever order the
+ * host's plugins run in and when `admin.user` is left at Payload's default.
+ */
+const isAdminUser: Access = ({ req }) =>
+  Boolean(req.user) && req.user?.collection === req.payload.config.admin.user
 
 export const payloadFeatureFlags =
   (pluginOptions: PayloadFeatureFlagsConfig = {}) =>
@@ -285,6 +303,15 @@ export const payloadFeatureFlags =
       fields,
       // Apply any other collection overrides
       ...otherOverrides,
+      // Merged per operation, after the spread above: an override that sets
+      // only some operations keeps the admin-only default for the others.
+      // `read` has no default here, so Payload's applies (any logged-in user).
+      access: {
+        create: isAdminUser,
+        delete: isAdminUser,
+        update: isAdminUser,
+        ...otherOverrides.access,
+      },
       ...(hooks ? { hooks } : {}),
     }
 
