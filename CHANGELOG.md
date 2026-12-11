@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.1...v0.4.2) - 2026-12-11
+
+### Other
+- add the MIT LICENSE file, copyright xtr.dev ([#81](https://github.com/xtr-dev/payload-feature-flags/issues/81)) ([54fd1b1](https://github.com/xtr-dev/payload-feature-flags/commit/54fd1b1ca93b9a48efc2f377d9a6cdd2615a6efa))
+- title the README "Payload Feature Flags" ([#80](https://github.com/xtr-dev/payload-feature-flags/issues/80)) ([72b6480](https://github.com/xtr-dev/payload-feature-flags/commit/72b6480bd73c24f14c447c5a9410412b0330ea3e))
+- README logo, badges and screenshots ([#79](https://github.com/xtr-dev/payload-feature-flags/issues/79)) ([04e2557](https://github.com/xtr-dev/payload-feature-flags/commit/04e2557d4d66093f261881d6ab5c759330ac5838))
+
 ## [0.4.1](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.0...v0.4.1) - 2026-12-11
 
 ### Fixes

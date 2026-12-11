@@ -3,6 +3,61 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.4.2",
+      "date": "2026-12-11",
+      "commit": "54fd1b1",
+      "breaking": false,
+      "groups": {
+        "other": [
+          {
+            "type": "chore",
+            "scope": null,
+            "description": "add the MIT LICENSE file, copyright xtr.dev (#81)",
+            "commit": "54fd1b1",
+            "hash": "54fd1b1ca93b9a48efc2f377d9a6cdd2615a6efa",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "title the README \"Payload Feature Flags\" (#80)",
+            "commit": "72b6480",
+            "hash": "72b6480bd73c24f14c447c5a9410412b0330ea3e",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "README logo, badges and screenshots (#79)",
+            "commit": "04e2557",
+            "hash": "04e2557d4d66093f261881d6ab5c759330ac5838",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "version": "0.4.1",
       "date": "2026-12-11",
       "commit": "41be78f",
