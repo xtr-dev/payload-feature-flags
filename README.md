@@ -8,7 +8,7 @@
   <a href="https://github.com/xtr-dev/payload-feature-flags/actions/workflows/ci.yml"><img src="https://github.com/xtr-dev/payload-feature-flags/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="https://payloadcms.com"><img src="https://img.shields.io/npm/dependency-version/@xtr-dev/payload-feature-flags/peer/payload" alt="Payload peer dependency range"></a>
   <a href="https://github.com/xtr-dev/payload-feature-flags/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/@xtr-dev/payload-feature-flags" alt="License"></a>
-  <a href="https://xtr-dev.github.io/payload-plugins/feature-flags/"><img src="https://img.shields.io/badge/docs-xtr--dev.github.io-informational" alt="Documentation"></a>
+  <a href="https://plugins.xtr.dev/feature-flags/"><img src="https://img.shields.io/badge/docs-plugins.xtr.dev-informational" alt="Documentation"></a>
 </p>
 
 Feature flags for Payload CMS v3, stored in a collection in your own database and edited in the admin panel. It is for Payload apps that want on/off switches, percentage rollouts and weighted variants without an external flag service.
