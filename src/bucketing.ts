@@ -40,21 +40,61 @@ export function getVariantBucket(flagName: string, userId: string): number {
 }
 
 /**
+ * Reads a rollout percentage that may come from outside Payload (a JSON body,
+ * a query string, a spreadsheet export) and so may not be a number.
+ *
+ * - `null` and `undefined` give `'unset'`: no percentage was configured.
+ * - A number, or a string that holds nothing but a number (`'20'`, `' 12.5 '`),
+ *   gives that number. Strings are accepted because that is how a percentage
+ *   arrives from a form field or a URL, and the intent is unambiguous.
+ * - Everything else (`'abc'`, `'20%'`, `''`, `NaN`, booleans, objects, arrays)
+ *   gives `'invalid'`: a value was configured, but it cannot be read.
+ *
+ * The three outcomes are kept apart because they must not be confused by the
+ * caller: "unset" opens a flag to everyone, and an unreadable value must not.
+ */
+export function readRolloutPercentage(value: unknown): 'invalid' | 'unset' | number {
+  if (value === null || value === undefined) {
+    return 'unset'
+  }
+  if (typeof value === 'number') {
+    return Number.isNaN(value) ? 'invalid' : value
+  }
+  // Number('') and Number('  ') are 0, which would read a blank string as
+  // "nobody" by accident instead of by decision, so blank is excluded first.
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    return Number.isNaN(parsed) ? 'invalid' : parsed
+  }
+  return 'invalid'
+}
+
+/**
  * Whether `userId` is inside the rollout of an enabled flag. A missing
  * percentage (null or undefined) means no gradual rollout, so everyone is in;
- * 0 means nobody is.
+ * 0 means nobody is. A numeric string counts as its number.
+ *
+ * A percentage that cannot be read as a number puts nobody in. Letting
+ * everyone in instead would turn a typo or a wrongly typed value into a full
+ * launch of a feature that was meant to reach a few users, while keeping
+ * everyone out only delays it. It also matches the rest of the plugin, where a
+ * flag that cannot be evaluated reads as off and nothing throws.
  */
 export function isUserInRolloutBucket(flagName: string, userId: string, rolloutPercentage: unknown): boolean {
-  if (typeof rolloutPercentage !== 'number' || Number.isNaN(rolloutPercentage)) {
+  const percentage = readRolloutPercentage(rolloutPercentage)
+  if (percentage === 'unset') {
     return true
   }
-  if (rolloutPercentage >= 100) {
-    return true
-  }
-  if (rolloutPercentage <= 0) {
+  if (percentage === 'invalid') {
     return false
   }
-  return getRolloutBucket(flagName, userId) < rolloutPercentage
+  if (percentage >= 100) {
+    return true
+  }
+  if (percentage <= 0) {
+    return false
+  }
+  return getRolloutBucket(flagName, userId) < percentage
 }
 
 /**

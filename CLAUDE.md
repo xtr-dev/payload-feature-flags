@@ -27,11 +27,11 @@ Entry points (package.json `exports`), all built from `src/`:
 
 Other modules:
 
-- `src/bucketing.ts`: per-flag deterministic hashing shared by the RSC helpers, the endpoint and the client hooks. Keep them in sync through this module only. `rolloutPercentage` null/undefined means everyone, 0 means nobody.
+- `src/bucketing.ts`: per-flag deterministic hashing shared by the RSC helpers, the endpoint and the client hooks. Keep them in sync through this module only. `rolloutPercentage` null/undefined means everyone, 0 means nobody, a numeric string counts as its number and any other non-number means nobody.
 - `src/endpoints/publicFlags.ts`: `GET /api/<collection>/evaluate?names=..&userId=..` (`publicEndpoint`). Reads with `overrideAccess`, returns only name/enabled (+ variant/inRollout), answers unknown names as disabled.
 - `src/cache.ts`: `FeatureFlagsCache` interface and the Next.js `unstable_cache` implementation; invalidated from the collection's `afterChange`/`afterDelete` hooks via `revalidateTag(tag, { expire: 0 })`.
 - `src/types/index.ts`: `FeatureFlag` (what helpers and hooks return, no nulls, no id/timestamps) and `FeatureFlagDocument` (the stored document, nullable optional fields). `dev/types.test-d.ts` checks both against `dev/payload-types.ts`; it runs with `pnpm test` (Vitest typecheck).
-- `src/validation.ts`: `validateVariantWeights`, the `variants` field's validation (total at most 100; skipped on the server when the stored weights are unchanged, so flags saved before the check can still be toggled).
+- `src/validation.ts`: `validateRolloutPercentage`, the `rolloutPercentage` field's validation (refuses values that are not numbers, which Payload's own number check lets through as empty; then Payload's min/max check), and `validateVariantWeights`, the `variants` field's validation (total at most 100; skipped on the server when the stored weights are unchanged, so flags saved before the check can still be toggled).
 - `src/utils/mappers.ts`: `toFeatureFlag` turns a document into a `FeatureFlag`, shared by client and server.
 - Default access (`src/index.ts`, `isAdminUser`): `create`/`update`/`delete` only for users of the admin auth collection (`req.payload.config.admin.user`); `read` is left to Payload's default. `collectionOverrides.access` is merged per operation over these. `dev/access-defaults.spec.ts` covers it with its own Payload instance, because the demo config overrides every operation.
 - The plugin stores its settings under `config.custom.payloadFeatureFlags` (`collectionSlug`, `cache`); the server helpers read them from there. With `disabled: true` the collection is still added (schema stays stable) but the root view, the custom list view and the endpoint are not.

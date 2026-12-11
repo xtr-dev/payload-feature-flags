@@ -390,7 +390,7 @@ The endpoint is left out, without a warning, when `publicEndpoint` is off, when 
 
 `isUserInRolloutBucket(flagName, userId, rolloutPercentage)` and `selectVariantForUser(flagName, userId, variants)` are the functions the plugin uses internally. They are exported from `@xtr-dev/payload-feature-flags` and from `/client` for flags you fetched some other way, for example from the REST API. Neither function looks at `enabled`, and neither throws. [docs/evaluating-flags-yourself.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/evaluating-flags-yourself.md) has an example and the return values.
 
-`isUserInRolloutBucket` returns `true` for every user when `rolloutPercentage` is not a number, such as the string `'20'`. Payload returns the field as a number or `null`, so convert a value from any other source to a number first.
+`isUserInRolloutBucket` reads a numeric string such as `'20'` as its number. For any other value that is not a number, `null` or `undefined` (`'abc'`, `'20%'`, `''`, `NaN`, `true`) it returns `false` for every user. Only `null` and `undefined` mean that no percentage is set.
 
 ## Caching
 
@@ -456,7 +456,7 @@ Changing `enableRollouts`, `enableVariants`, the slug or the fields changes the 
 | `name` | text, required, unique | The identifier you pass to helpers and hooks. Any string works. Letters, digits, `-` and `_` keep URLs and logs readable. |
 | `description` | textarea | |
 | `enabled` | checkbox, required | Defaults to the `defaultValue` option. |
-| `rolloutPercentage` | number, 0 to 100 | Defaults to 100. Empty means everyone, 0 means nobody. |
+| `rolloutPercentage` | number, 0 to 100 | Defaults to 100. Empty means everyone, 0 means nobody. Saving a value that is not a number fails with a validation error. |
 | `variants` | array of `name` (text, required), `weight` (number 0 to 100, required), `metadata` (JSON) | Weights may total at most 100. When they total less, the first variant gets the remainder. See [Bucketing](#bucketing). |
 | `tags` | array of `tag` (text) | Used by `getFeatureFlagsByTag` and the dashboard's search. |
 | `metadata` | JSON | Free-form data for your own code. The plugin does not read it. |
