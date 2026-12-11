@@ -42,5 +42,6 @@ Tests live in `dev/` next to the demo app (`dev/payload.config.ts`, SQLite). The
 
 - PR titles use conventional commits (`feat:`, `fix:`, `docs:`, `deps:`, `ci:`, ...); a `!` or a `BREAKING CHANGE` footer marks breaking changes.
 - Never bump `package.json` versions or edit `CHANGELOG.md` in PRs.
+- A PR with a breaking change adds what hosts have to do to `UPGRADING.md`, under the version it will ship in. The README links there with absolute GitHub URLs, because the npm package holds only `dist`.
 - CI (`.github/workflows/ci.yml`) runs `pnpm test`, `pnpm lint`, `tsc --noEmit`, `pnpm build` and `pnpm dev:build` on every PR.
 - Releases are manual: Actions → Release → Run workflow (`.github/workflows/release.yml`, the shared xtr-dev workflow using xtr-dev/changelog). It derives the version and changelog from commits since the last tag and runs `pnpm test` and `pnpm lint` first.

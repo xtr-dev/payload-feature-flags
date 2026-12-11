@@ -1,0 +1,51 @@
+# Upgrading @xtr-dev/payload-feature-flags
+
+What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
+
+## To 0.4.0
+
+0.4.0 limits `create`, `update` and `delete` on the flags collection to users of the admin auth collection (`admin.user`, `users` by default). Before 0.4.0 the plugin set no access rules, so any logged-in user of any auth collection could change flags.
+
+- If your app has one auth collection, nothing changes.
+- Users of other auth collections, including their API keys, get `403 Forbidden` when they create, change or delete a flag over REST or GraphQL, and Local API calls made with `overrideAccess: false` for such a user are refused. Reading is unchanged.
+- Access functions you set in `collectionOverrides.access` are used as before. Operations you did not set get the new default instead of Payload's.
+- To keep the old behaviour, set the three operations yourself:
+
+  ```typescript
+  payloadFeatureFlags({
+    collectionOverrides: {
+      access: {
+        create: ({ req }) => Boolean(req.user),
+        update: ({ req }) => Boolean(req.user),
+        delete: ({ req }) => Boolean(req.user),
+      },
+    },
+  })
+  ```
+
+0.4.0 also changes these:
+
+- Saving a flag whose variant weights total more than 100 fails with a validation error. A flag stored with such weights can still be switched on and off and have its other fields changed through the API and the dashboard. Its weights have to total 100 or less the next time they are edited, and the admin edit form asks for that on any save while the flag is enabled.
+- `disabled: true` also leaves out the custom list view. With both options set, the collection shows Payload's standard list view.
+- `useFeatureFlag` and `useFeatureFlags` send a new request when the flag name or the list of names changes. Before 0.4.0 they kept the first result. `useFeatureFlags([])` sends no request.
+- The dashboard loads up to 1000 flags after its reload in the browser. Before 0.4.0 it dropped to 100.
+
+## To 0.3.0
+
+0.3.0 changes the `FeatureFlag` type exported from `@xtr-dev/payload-feature-flags`. Only types change. Before 0.3.0 that type described a stored document, declared an `environment` field the plugin never adds, and did not allow `null`.
+
+- If you used it for documents read with `payload.find` or the REST API, switch to `FeatureFlagDocument` and handle `null` for `description`, `rolloutPercentage`, `tags` and `variants`.
+- For fields you added through `collectionOverrides.fields` (such as `environment`), use the type from your own generated `payload-types.ts`.
+
+See [Types](https://github.com/xtr-dev/payload-feature-flags/blob/main/README.md#types).
+
+## To 0.2.0
+
+0.2.0 changes how users are bucketed ([#54](https://github.com/xtr-dev/payload-feature-flags/pull/54)):
+
+- Rollouts and variants are bucketed per flag, from a hash of the flag name and user ID. Existing users get new buckets and new variants, so running experiments restart with a fresh split. Finish an experiment, or roll its winner out to 100%, before upgrading if you need to keep assignments.
+- `rolloutPercentage: 0` means nobody. In 0.1.0 it let everyone in. Set it to 100, or clear it, if you relied on that.
+- If you copied hashing code from an earlier README, switch to `isUserInRolloutBucket` and `selectVariantForUser`. See [Evaluating flags you fetched yourself](https://github.com/xtr-dev/payload-feature-flags/blob/main/README.md#evaluating-flags-you-fetched-yourself).
+- The admin dashboard is registered under the `FeatureFlagsOverviewView` export, so run `payload generate:importmap` after upgrading.
+
+The full list of changes is in the [changelog](https://github.com/xtr-dev/payload-feature-flags/blob/main/CHANGELOG.md).
