@@ -2,7 +2,7 @@ import type { Access, CollectionConfig, Config, Field } from 'payload'
 
 import { type FeatureFlagsCache, type NextCacheOptions, resolveCacheOption } from './cache.js'
 import { createPublicFlagsEndpoint } from './endpoints/publicFlags.js'
-import { validateVariantWeights } from './validation.js'
+import { validateRolloutPercentage, validateVariantWeights } from './validation.js'
 
 export type CollectionOverrides = {
   fields?: (args: { defaultFields: Field[] }) => Field[]
@@ -166,6 +166,7 @@ export const payloadFeatureFlags =
             defaultValue: 100,
             max: 100,
             min: 0,
+            validate: validateRolloutPercentage,
           }] : []),
         ...(enableVariants ? [{
             name: 'variants',

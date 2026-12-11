@@ -21,6 +21,6 @@ Neither function looks at `enabled`, which is why the example checks it first. N
 | `isUserInRolloutBucket(flagName, userId, rolloutPercentage)` | `true` when `rolloutPercentage` is `null`, `undefined` or 100 or more. `false` when it is 0 or less. Otherwise whether the user's rollout bucket is below the percentage. |
 | `selectVariantForUser(flagName, userId, variants)` | The variant name, or `null` when `variants` is empty or not an array. When the weights total less than 100, users in the remaining buckets get the first variant. |
 
-`isUserInRolloutBucket` also returns `true`, for every user, when `rolloutPercentage` is not a number, such as the string `'20'` or `NaN`. Payload returns the field as a number or `null`. Convert a value from any other source to a number first.
+`isUserInRolloutBucket` reads a string that holds only a number, such as `'20'` or `' 12.5 '`, as that number. For any other value that is not a number, `null` or `undefined` it returns `false` for every user: `'abc'`, `'20%'`, an empty string, `NaN`, a boolean, an object or an array. Payload returns the field as a number or `null` (on Postgres also `NaN`, for a flag saved from text by a version before 0.4.0), so this mostly matters for a percentage from another source.
 
 The README section [Bucketing](https://github.com/xtr-dev/payload-feature-flags#bucketing) describes how buckets are computed.

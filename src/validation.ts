@@ -1,4 +1,8 @@
-import type { Validate } from 'payload'
+import type { NumberFieldSingleValidation, Validate } from 'payload'
+
+import { number as validateNumber } from 'payload/shared'
+
+import { readRolloutPercentage } from './bucketing.js'
 
 /**
  * Slack for floating-point addition: 33.3 + 33.3 + 33.4 is a hair above 100
@@ -51,4 +55,45 @@ export const validateVariantWeights: Validate<unknown[]> = (value, { previousVal
   // Rounded for the message only, so floating-point noise is not shown.
   const shownTotal = Math.round(total * 100) / 100
   return `Variant weights are percentages and add up to ${shownTotal}. Lower them to a total of 100 or less.`
+}
+
+/**
+ * Validation for the `rolloutPercentage` field: Payload's own number check
+ * (which enforces the field's `min` and `max`), preceded by a check that the
+ * value is a number at all.
+ *
+ * Payload's check alone lets text through. Before validating, Payload converts
+ * a string sent for a number field with `parseFloat`, so `'abc'` arrives here
+ * as `NaN`, and its number check treats `NaN` as an empty optional field. The
+ * save then succeeds: SQLite stores `NULL`, which this plugin reads as "no
+ * gradual rollout", so a typo in an API call would open the flag to every
+ * user, and Postgres stores `NaN` in its numeric column. Booleans, objects and
+ * arrays are refused for the same reason: none of them is a percentage, and
+ * Payload would pass some of them on to the database.
+ *
+ * An empty value (`null`, `undefined`, or a blank string from a form) stays
+ * valid, because clearing the field is how a flag is set to reach everyone.
+ *
+ * A document can already hold an unreadable value where the database allows
+ * it (a Postgres numeric column can hold `NaN`, saved before this check
+ * existed). Payload validates every field on every update,
+ * so refusing that stored value would block switching such a flag off until
+ * its percentage is repaired. The check is therefore skipped when the value is
+ * the one already stored, which Payload passes as `previousValue` on the
+ * server.
+ */
+export const validateRolloutPercentage: NumberFieldSingleValidation = (value, options) => {
+  const incoming: unknown = value
+
+  if (typeof incoming === 'string' && incoming.trim() === '') {
+    return true
+  }
+
+  if (readRolloutPercentage(incoming) === 'invalid') {
+    return Object.is(incoming, options.previousValue)
+      ? true
+      : 'Rollout percentage must be a number from 0 to 100. Leave it empty to include every user.'
+  }
+
+  return validateNumber(value, options)
 }
