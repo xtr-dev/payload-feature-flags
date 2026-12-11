@@ -2,6 +2,16 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
+## Unreleased (after 0.4.0)
+
+A rollout percentage that is not a number no longer opens a flag to every user.
+
+- Saving a flag with a `rolloutPercentage` that is not a number fails with a validation error. Up to 0.4.0 a request such as `PATCH` with `rolloutPercentage: "abc"` succeeded: SQLite stored an empty percentage, which opens the flag to every user, and Postgres stored `NaN`. Numbers, numeric strings such as `"20"` and an empty value are accepted as before.
+- `isUserInRolloutBucket` reads a numeric string as its number, and returns `false` for any other value that is not a number, `null` or `undefined`. Up to 0.4.0 it returned `true` for every user in both cases, so `isUserInRolloutBucket(name, userId, '20')` included everyone and now includes 20%. `null` and `undefined` still mean everyone.
+- Flags that already hold a percentage saved from text are not repaired, so set their percentage again:
+  - On SQLite the percentage is empty and the flag keeps reaching every user. Such a flag cannot be told apart from one whose percentage was cleared on purpose.
+  - On Postgres the percentage is `NaN` (`SELECT name FROM feature_flags WHERE rollout_percentage = 'NaN'` lists them, with your own table name if you changed the slug). `isUserInRollout` and the public endpoint now answer `false` for these flags where they answered `true` before. The REST API returns `NaN` as `null`, so `useRolloutCheck` without `source: 'public'` still answers `true`. The flag can still be switched on and off while it holds `NaN`.
+
 ## To 0.4.0
 
 0.4.0 limits `create`, `update` and `delete` on the flags collection to users of the admin auth collection (`admin.user`, `users` by default). Before 0.4.0 the plugin set no access rules, so any logged-in user of any auth collection could change flags.
@@ -26,11 +36,6 @@ What to change in your app for each version with breaking changes, newest first.
 0.4.0 also changes these:
 
 - Saving a flag whose variant weights total more than 100 fails with a validation error. A flag stored with such weights can still be switched on and off and have its other fields changed through the API and the dashboard. Its weights have to total 100 or less the next time they are edited, and the admin edit form asks for that on any save while the flag is enabled.
-- Saving a flag with a `rolloutPercentage` that is not a number fails with a validation error. Before 0.4.0 a request such as `PATCH` with `rolloutPercentage: "abc"` succeeded: SQLite stored an empty percentage, which opens the flag to every user, and Postgres stored `NaN`. Numbers, numeric strings such as `"20"` and an empty value are accepted as before.
-- `isUserInRolloutBucket` reads a numeric string as its number, and returns `false` for any other value that is not a number, `null` or `undefined`. Before 0.4.0 it returned `true` for every user in both cases, so `isUserInRolloutBucket(name, userId, '20')` included everyone and now includes 20%. `null` and `undefined` still mean everyone.
-- Flags that already hold a percentage saved from text are not repaired, so set their percentage again:
-  - On SQLite the percentage is empty and the flag keeps reaching every user. Such a flag cannot be told apart from one whose percentage was cleared on purpose.
-  - On Postgres the percentage is `NaN` (`SELECT name FROM feature_flags WHERE rollout_percentage = 'NaN'` lists them, with your own table name if you changed the slug). `isUserInRollout` and the public endpoint now answer `false` for these flags where they answered `true` before. The REST API returns `NaN` as `null`, so `useRolloutCheck` without `source: 'public'` still answers `true`. The flag can still be switched on and off while it holds `NaN`.
 - `disabled: true` also leaves out the custom list view. With both options set, the collection shows Payload's standard list view.
 - `useFeatureFlag` and `useFeatureFlags` send a new request when the flag name or the list of names changes. Before 0.4.0 they kept the first result. `useFeatureFlags([])` sends no request.
 - The dashboard loads up to 1000 flags after its reload in the browser. Before 0.4.0 it dropped to 100.
