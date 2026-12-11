@@ -174,3 +174,55 @@ describe('root admin view props as Payload 3.94 builds them', () => {
     })
   })
 })
+
+describe('login link for a logged-out visitor', () => {
+  /** The href of the "Go to Login" link rendered for the given Payload config. */
+  const loginHref = async (payloadConfig: unknown) => {
+    const element: any = await FeatureFlagsView({
+      ...makeListProps({ user: null }),
+      payload: { ...mockPayload, config: payloadConfig },
+    } as unknown as ListViewServerProps)
+    const link = element.props.children.find((child: any) => child?.type === 'a')
+    return link.props.href
+  }
+
+  test('points at the default admin login route', async () => {
+    await expect(loginHref({ admin: { routes: { login: '/login' } }, routes: { admin: '/admin' } })).resolves.toBe(
+      '/admin/login',
+    )
+  })
+
+  test('follows routes.admin and admin.routes.login', async () => {
+    await expect(
+      loginHref({ admin: { routes: { login: '/sign-in' } }, routes: { admin: '/cms' } }),
+    ).resolves.toBe('/cms/sign-in')
+  })
+
+  test('has no doubled slash when the admin panel is served from the root', async () => {
+    await expect(loginHref({ admin: { routes: { login: '/login' } }, routes: { admin: '/' } })).resolves.toBe('/login')
+  })
+
+  test('the root overview view builds the same link', async () => {
+    const element: any = await FeatureFlagsOverviewView({
+      ...makeProps({ user: null }),
+      payload: { ...mockPayload, config: { admin: { routes: { login: '/sign-in' } }, routes: { admin: '/cms' } } },
+    } as unknown as { collectionSlug: string } & AdminViewServerProps)
+
+    expect(JSON.stringify(element)).toContain('"href":"/cms/sign-in"')
+  })
+})
+
+describe('number of flags the dashboard loads', () => {
+  test('the browser reload is given the same limit and order the server render used', async () => {
+    const find = vi.fn(async (_args: { limit: number; sort: string }) => ({ docs: [] }))
+    const element: any = await FeatureFlagsView({
+      ...makeListProps({}),
+      payload: { find },
+    } as unknown as ListViewServerProps)
+
+    const serverLimit = find.mock.calls[0][0].limit
+    expect(serverLimit).toBe(1000)
+    expect(element.props.maxFlags).toBe(serverLimit)
+    expect(find.mock.calls[0][0].sort).toBe('name')
+  })
+})

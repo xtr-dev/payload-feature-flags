@@ -10,6 +10,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import type { FeatureFlagDocument, PayloadID } from '../types/index.js'
 
 import { isPartialRollout } from '../utils/rollout.js'
+import { DASHBOARD_FLAG_LIMIT } from './constants.js'
 
 // Simple debounce hook
 function useDebounce<T>(value: T, delay: number): T {
@@ -32,7 +33,8 @@ interface FeatureFlagsClientProps {
   canUpdate?: boolean
   collectionSlug?: string // Configurable collection slug for URLs
   initialFlags?: FeatureFlagDocument[]
-  maxFlags?: number // Configurable limit for API requests
+  /** Most flags to load when the list is fetched again in the browser. */
+  maxFlags?: number
 }
 
 type SortField = 'enabled' | 'name' | 'rolloutPercentage' | 'updatedAt'
@@ -49,7 +51,7 @@ const FeatureFlagsClientComponent = ({
   canUpdate = true,
   collectionSlug = 'feature-flags',
   initialFlags = [],
-  maxFlags = 100
+  maxFlags = DASHBOARD_FLAG_LIMIT
 }: FeatureFlagsClientProps) => {
   const { config } = useConfig()
   const { theme } = useTheme()
@@ -70,9 +72,11 @@ const FeatureFlagsClientComponent = ({
       setLoading(true)
       setError('')
 
-      // Use configurable limit, capped at 1000 for performance
-      const limit = Math.min(1000, maxFlags)
-      const response = await fetch(`${config.serverURL}${config.routes.api}/${collectionSlug}?limit=${limit}`, {
+      // Same limit and order as the server render of this list (see
+      // renderFeatureFlagsOverview), so that with more flags than the limit
+      // both requests return the same ones.
+      const limit = Math.min(DASHBOARD_FLAG_LIMIT, maxFlags)
+      const response = await fetch(`${config.serverURL}${config.routes.api}/${collectionSlug}?limit=${limit}&sort=name`, {
         credentials: 'include',
         signal,
       })

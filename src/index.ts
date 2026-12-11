@@ -2,6 +2,7 @@ import type { CollectionConfig, Config, Field } from 'payload'
 
 import { type FeatureFlagsCache, type NextCacheOptions, resolveCacheOption } from './cache.js'
 import { createPublicFlagsEndpoint } from './endpoints/publicFlags.js'
+import { validateVariantWeights } from './validation.js'
 
 export type CollectionOverrides = {
   fields?: (args: { defaultFields: Field[] }) => Field[]
@@ -54,12 +55,18 @@ export type PayloadFeatureFlagsConfig = {
    */
   defaultValue?: boolean
   /**
-   * Enable/disable the plugin
+   * Leave out everything the plugin adds besides the collection: the
+   * `/admin/feature-flags-overview` view, the custom list view
+   * (`enableCustomListView`) and the public endpoint (`publicEndpoint`).
+   * The collection stays, so the database schema does not change, and the
+   * server helpers, client hooks and cache keep working. Flags are not
+   * turned off.
    * @default false
    */
   disabled?: boolean
   /**
-   * Enable custom list view for feature flags
+   * Replace the collection's list view with the plugin's dashboard. Has no
+   * effect while `disabled` is `true`.
    * @default false
    */
   enableCustomListView?: boolean
@@ -147,7 +154,7 @@ export const payloadFeatureFlags =
             type: 'array' as const,
             admin: {
               condition: (data: any) => data?.enabled === true,
-              description: 'Define variants for A/B testing',
+              description: 'Define variants for A/B testing. Weights are percentages and may add up to at most 100.',
             },
             fields: [
               {
@@ -162,7 +169,7 @@ export const payloadFeatureFlags =
                 name: 'weight',
                 type: 'number' as const,
                 admin: {
-                  description: 'Weight for this variant (all weights should sum to 100)',
+                  description: 'Percentage of users who get this variant. If the weights add up to less than 100, the first variant also gets the remainder.',
                 },
                 max: 100,
                 min: 0,
@@ -176,6 +183,7 @@ export const payloadFeatureFlags =
                 },
               },
             ],
+            validate: validateVariantWeights,
           }] : []),
         {
           name: 'tags',
@@ -259,7 +267,11 @@ export const payloadFeatureFlags =
         group: 'Configuration',
         useAsTitle: 'name',
         ...(adminOverride || {}),
-        components: enableCustomListView ? {
+        // `disabled` leaves out the plugin's admin components, and the custom
+        // list view is one of them: its entry in the import map would
+        // otherwise be the only reason a disabled plugin still loads plugin
+        // UI. The collection then shows Payload's standard list view.
+        components: enableCustomListView && !disabled ? {
           ...adminOverride?.components,
           views: {
             ...adminOverride?.components?.views,

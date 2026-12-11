@@ -154,7 +154,7 @@ A bucket is a number from 0 to 99 that the plugin derives from the flag name and
 - A user is inside the rollout when their rollout bucket is below `rolloutPercentage`. Raising the percentage from 10 to 20 keeps the first 10% in and adds more users. Lowering it removes users.
 - The variant bucket uses a different hash key from the rollout bucket, and each flag has its own buckets. Being in one flag's rollout says nothing about another flag, or about the variant.
 - Variants are picked by walking the list in order and adding up weights, which are percentages. With `a: 50, b: 50`, buckets 0 to 49 get `a` and 50 to 99 get `b`. Changing weights or reordering variants moves the boundaries, so some users change variant.
-- Weights are not checked against a total. When they add up to less than 100, users in the remaining buckets get the first variant. When they add up to more than 100, variants past the 100 mark are never picked.
+- Weights may add up to at most 100. Saving a flag whose weights total more than 100, or with a negative weight, fails with a validation error. When they add up to less than 100, users in the remaining buckets get the first variant.
 - Renaming a flag gives every user a new bucket.
 
 ## Access control
@@ -241,7 +241,7 @@ export function Banner({ userId }: { userId: string }) {
 }
 ```
 
-Each hook call sends its own request when the component mounts, so the example above sends two. The hooks do not share results, poll or refetch on their own. Nothing is fetched during server rendering: the first render always has `loading: true` and the flag off. To avoid that flash, evaluate the flag in a server component and pass the result down as a prop.
+Each hook call sends its own request when the component mounts, so the example above sends two, and sends a new one when its flag name, list of names or options change. `useRolloutCheck` and `useVariantSelection` also send one for a new `userId` with `source: 'public'`. With the default source they evaluate the new `userId` in the browser. The hooks do not share results or poll. Nothing is fetched during server rendering: the first render always has `loading: true` and the flag off. To avoid that flash, evaluate the flag in a server component and pass the result down as a prop.
 
 | Hook | Returns |
 | --- | --- |
@@ -254,7 +254,7 @@ Each hook call sends its own request when the component mounts, so the example a
 
 `error` is a message string or `null`. With the default source, the hooks that take one name and return `flag` as `FeatureFlag | null` (`useRolloutCheck`, `useVariantSelection`, `useSpecificFeatureFlag`) set `error` to `Feature flag '<name>' not found` for a missing flag. `useFeatureFlag` reports a missing flag as `isEnabled: false` with no error.
 
-`useFeatureFlags` takes an array of objects with at least a `name`, such as `[{ name: 'a' }, { name: 'b', enabled: true }]`, and returns `flags` as an array in the same order. A flag that was not found, or every flag when the request fails, keeps the object you passed, so the other fields you give act as fallback values. The array is read when the component mounts. Changing it later does not send a new request until you call `refetch()`.
+`useFeatureFlags` takes an array of objects with at least a `name`, such as `[{ name: 'a' }, { name: 'b', enabled: true }]`, and returns `flags` as an array in the same order. A flag that was not found, or every flag when the request fails, keeps the object you passed, so the other fields you give act as fallback values. A new request is sent when the list of names changes. Changing only the fallback values does not send one. An array without names sends no request.
 
 `options` is a `FeatureFlagOptions` object:
 
@@ -289,7 +289,7 @@ GET /api/feature-flags/evaluate?names=new-homepage,checkout-test&userId=u1
 }
 ```
 
-- `names` is required and holds at most 100 names, separated by commas or repeated. Without it, or with more than 100, the response is `400` with `{ error }`. A failed database read gives `500` with `{ error }`.
+- `names` holds the flag names separated by commas. A name that contains a comma goes in a `name` parameter of its own instead (`?name=a,b&name=c`), which is not split. The hooks pick the form that fits. One request takes at most 100 names. Without any name, or with more than 100, the response is `400` with `{ error }`. A failed database read gives `500` with `{ error }`.
 - `variant` and `inRollout` are only included when `userId` is sent.
 - Every requested name is answered. A name with no flag gets `enabled: false`, the same as a disabled flag, and the endpoint never lists flags.
 - The path uses the collection slug: `/api/<slug>/evaluate`.
@@ -372,7 +372,7 @@ const cache: FeatureFlagsCache = {
 `/admin/feature-flags-overview` shows the flags in one table with search (name, description, tags), sorting, and inline editing of `enabled` and `rolloutPercentage`. The admin navigation has no link to it, so open the URL directly, or set `enableCustomListView: true` to show the same table as the collection's list view.
 
 - It needs a logged-in user with `read` access to the collection. Editing needs `update` access.
-- It loads at most 100 flags.
+- It loads at most 1000 flags, in name order.
 - The totals under the table count the loaded flags. "Rolling out" counts enabled flags with a rollout below 100, and "A/B tests" counts flags with at least one variant.
 - The path follows Payload's `routes.admin` setting and does not change with the collection slug.
 
@@ -387,11 +387,11 @@ All options are optional.
 | `defaultValue` | `boolean` | `false` | Initial value of `enabled` for a new flag. |
 | `enableRollouts` | `boolean` | `true` | Add the `rolloutPercentage` field. When `false`, `isUserInRollout` returns `true` for every enabled flag. |
 | `enableVariants` | `boolean` | `true` | Add the `variants` field. When `false`, `getUserVariant` returns `null`. |
-| `enableCustomListView` | `boolean` | `false` | Replace the collection's list view with the [dashboard](#admin-dashboard). |
+| `enableCustomListView` | `boolean` | `false` | Replace the collection's list view with the [dashboard](#admin-dashboard). No effect while `disabled` is `true`. |
 | `publicEndpoint` | `boolean` | `false` | Add `GET /api/<slug>/evaluate`. See [Public endpoint](#public-endpoint). |
 | `cache` | `boolean`, options or cache object | `false` | Cache the server helpers across requests. See [Caching](#caching). |
 | `collectionOverrides` | `CollectionOverrides` | | Changes to the collection. See below. |
-| `disabled` | `boolean` | `false` | Leave out the `/admin/feature-flags-overview` view and the public endpoint. The collection stays, so the database schema does not change, and the server helpers, client hooks and cache keep working. Flags are not turned off. |
+| `disabled` | `boolean` | `false` | Leave out the `/admin/feature-flags-overview` view, the custom list view and the public endpoint. The collection stays, so the database schema does not change, and the server helpers, client hooks and cache keep working. Flags are not turned off. |
 
 Changing `enableRollouts`, `enableVariants`, the slug or the fields changes the database schema, so Postgres and SQLite need a new migration.
 
@@ -422,11 +422,11 @@ useFeatureFlag('new-banner', { collectionSlug: 'my-feature-flags' })
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `name` | text, required, unique | The identifier you pass to helpers and hooks. Use letters, digits, `-` and `_`. See [Limits and caveats](#limits-and-caveats). |
+| `name` | text, required, unique | The identifier you pass to helpers and hooks. Any string works. Letters, digits, `-` and `_` keep URLs and logs readable. |
 | `description` | textarea | |
 | `enabled` | checkbox, required | Defaults to the `defaultValue` option. |
 | `rolloutPercentage` | number, 0 to 100 | Defaults to 100. Empty means everyone, 0 means nobody. |
-| `variants` | array of `name` (text, required), `weight` (number 0 to 100, required), `metadata` (JSON) | See [Bucketing](#bucketing) for how weights are used. |
+| `variants` | array of `name` (text, required), `weight` (number 0 to 100, required), `metadata` (JSON) | Weights may total at most 100. See [Bucketing](#bucketing) for how they are used. |
 | `tags` | array of `tag` (text) | |
 | `metadata` | JSON | |
 
@@ -471,11 +471,9 @@ Neither type includes fields added through `collectionOverrides.fields`. For tho
 - Flag names are plain strings. There are no typed flag names, and a misspelled name reads as off.
 - A failed lookup reads as off. See [Results for missing flags and failures](#results-for-missing-flags-and-failures).
 - There is no built-in way to override a flag in tests or local development. Create or update the flag document instead.
-- The client hooks with the default source put flag names into the query string without encoding them. Names containing `&`, `#`, `+`, `,` or spaces can fail to load. The public endpoint splits `names` on commas, so a name with a comma cannot be requested there.
-- `useFeatureFlag` and `useFeatureFlags` send their request on mount and do not send a new one when the flag name or list changes afterwards. Remount the component (for example with a `key`) or call `refetch()` from `useFeatureFlags`.
 - With the default source, anyone with `read` access sees whole flags, including rollout percentages, variant weights, descriptions and metadata. Don't store secrets in a flag.
 - The user ID passed to the client hooks and the public endpoint comes from the browser. See [Access control](#access-control).
-- `getAllFeatureFlags` and `getFeatureFlagsByTag` return at most 1000 flags, and the dashboard shows at most 100.
+- `getAllFeatureFlags`, `getFeatureFlagsByTag`, `useFeatureFlags` and the dashboard each handle at most 1000 flags.
 - With `cache` on and more than one server instance, a change takes up to `revalidate` seconds to reach the other instances. See [Caching](#caching).
 - The collection keeps no history of flag changes unless you turn on `versions` through `collectionOverrides`.
 

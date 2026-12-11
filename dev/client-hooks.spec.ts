@@ -117,7 +117,9 @@ describe('Client and server feature flag mapper', () => {
     const hook = useFeatureFlags([{ name: responseDocument.name }], { serverURL: 'https://flags.test' })
     await hook.refetch()
 
-    expect(stateUpdates).toContainEqual([toFeatureFlag(responseDocument)])
+    expect(stateUpdates).toContainEqual(
+      expect.objectContaining({ flags: [toFeatureFlag(responseDocument)], loading: false }),
+    )
   })
 
   test('useSpecificFeatureFlag maps the fetched REST document before updating hook state', async () => {
@@ -134,14 +136,19 @@ describe('Client and server feature flag mapper', () => {
     const hook = useSpecificFeatureFlag(responseDocument.name, { serverURL: 'https://flags.test' })
     await hook.refetch()
 
-    expect(stateUpdates).toContainEqual({
-      name: responseDocument.name,
-      description: 'Fetched description',
-      enabled: true,
-      metadata: responseDocument.metadata,
-      rolloutPercentage: 50,
-      tags: [{ tag: 'fetched' }],
-      variants: responseDocument.variants,
-    })
+    expect(stateUpdates).toContainEqual(
+      expect.objectContaining({
+        flag: {
+          name: responseDocument.name,
+          description: 'Fetched description',
+          enabled: true,
+          metadata: responseDocument.metadata,
+          rolloutPercentage: 50,
+          tags: [{ tag: 'fetched' }],
+          variants: responseDocument.variants,
+        },
+        loading: false,
+      }),
+    )
   })
 })

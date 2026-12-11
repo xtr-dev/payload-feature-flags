@@ -138,6 +138,44 @@ describe('public endpoint handler', () => {
   })
 })
 
+describe('flag names with characters that are special in a URL', () => {
+  const handler = findEndpoint(applyPlugin({ publicEndpoint: true }))!.handler
+  const config = { apiPath: '/api', collectionSlug: 'feature-flags', serverURL: 'http://localhost' }
+
+  /** Sends the URL the client hooks build for `names` to the handler and returns the names it looked up. */
+  const lookedUp = async (names: string[]) => {
+    const url = buildPublicFlagsURL(config, names, 'user 1')
+    const { find, req } = makeReq(url.slice(url.indexOf('?')))
+    const response = await handler(req)
+    expect(response.status).toBe(200)
+    expect(Object.keys((await response.json()).flags)).toEqual(names)
+    return (find.mock.calls[0][0] as { where: { name: { in: string[] } } }).where.name.in
+  }
+
+  test('names with &, #, + and spaces arrive unchanged through the comma-separated parameter', async () => {
+    const names = ['a&b', 'c#d', 'e+f', 'g h', 'i=j', 'k%l']
+    expect(buildPublicFlagsURL(config, names)).toContain('?names=')
+    await expect(lookedUp(names)).resolves.toEqual(names)
+  })
+
+  test('a name with a comma is sent in its own `name` parameter and is not split', async () => {
+    const names = ['plain', 'checkout,v2', ' padded ']
+    expect(buildPublicFlagsURL(config, names)).toBe(
+      'http://localhost/api/feature-flags/evaluate?name=plain&name=checkout%2Cv2&name=+padded+',
+    )
+    await expect(lookedUp(names)).resolves.toEqual(names)
+  })
+
+  test('`names` keeps splitting on commas, and both parameters can be combined', async () => {
+    const { find, req } = makeReq('?names=a,%20b&names=c&name=d,e&name=a')
+    await handler(req)
+
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 4, where: { name: { in: ['a', 'b', 'c', 'd,e'] } } }),
+    )
+  })
+})
+
 describe('buildPublicFlagsURL', () => {
   test('encodes names and userId', () => {
     expect(
