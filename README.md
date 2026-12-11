@@ -13,7 +13,8 @@ import { getUserVariant, isFeatureEnabled, isUserInRollout } from '@xtr-dev/payl
 const enabled = await isFeatureEnabled('new-checkout', payload)
 // Is it switched on, and is this user inside the rollout percentage?
 const inRollout = await isUserInRollout('new-checkout', userId, payload)
-// Which variant does this user get? Here 'two-step' or 'one-page'.
+// Which variant does this user get? Here 'two-step' or 'one-page'. Ignores the
+// rollout percentage, and is null for a flag without variants.
 const variant = await getUserVariant('new-checkout', userId, payload)
 ```
 
@@ -48,7 +49,7 @@ The first argument is the flag's name, and a flag that does not exist reads as o
 | Peer dependencies | `payload` and `@payloadcms/ui` ^3.56.0, `react` ^19.1.0 |
 | Node.js | ^18.20.2 or >=20.9.0 |
 | Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
-| Database | Any Payload database adapter. The plugin adds one collection with standard field types. The test suite runs on SQLite. Postgres and MongoDB are untested here and expected to work. |
+| Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](#limits-and-caveats). |
 | Environment variables | None |
 
 The plugin does not depend on Next.js directly. The dashboard is part of Payload's admin panel, which needs Next.js, and the plugin's `cache` option ([Caching](#caching)) uses the Next.js data cache.
@@ -87,7 +88,7 @@ The plugin does not depend on Next.js directly. The dashboard is part of Payload
    pnpm payload migrate
    ```
 
-   In development these adapters push the schema when the app starts, and MongoDB needs no migration.
+   In development these adapters push the schema when the app starts, and MongoDB needs no migration. The two commands and the table names were checked on Postgres 16.
 
 5. Start your app, log in to the admin panel and open **Feature Flags** in the **Configuration** group. This is the collection's list view. Create a flag with the name `new-checkout`, tick **Enabled** and save.
 
@@ -115,7 +116,7 @@ The plugin does not depend on Next.js directly. The dashboard is part of Payload
 Before you build on this, check three things:
 
 - **Who can read and change flags.** Users of the admin auth collection (`admin.user`, `users` by default) can create, change and delete flags. Any logged-in user of any auth collection, customers included, can read whole flags over the REST and GraphQL API, with percentages, weights and the free-form `metadata` field. [Access control](#access-control) shows how to restrict reading and how to let logged-out visitors use the React hooks. The helpers are not affected by access rules.
-- **`isFeatureEnabled` ignores the rollout percentage.** It returns `true` for an enabled flag at 10% and at 0%. Use `isUserInRollout` for a flag with a percentage.
+- **`isFeatureEnabled` and `getUserVariant` ignore the rollout percentage.** For an enabled flag at 10% or at 0%, `isFeatureEnabled` returns `true`, and `getUserVariant` returns a variant to users outside the rollout too. For a flag with a percentage, check `isUserInRollout` first.
 - **Static pages.** The helpers do not make a route dynamic. See [Static rendering](#static-rendering).
 
 ## Rollouts and variants
@@ -123,7 +124,7 @@ Before you build on this, check three things:
 This example continues with the `new-checkout` flag from the quick start. It gives 20% of users a new checkout and splits those users evenly over two layouts of it, `two-step` and `one-page`. Everyone else keeps the current checkout.
 
 1. In the admin panel, open the `new-checkout` flag and tick **Enabled**. **Rollout Percentage** and **Variants** are shown while it is ticked. Set **Rollout Percentage** to `20`.
-2. Under **Variants**, add `two-step` with weight `50` and `one-page` with weight `50`, and save. Weights are percentages and may total at most 100. When they total less, the first variant in the list also gets the remainder: with weights `30` and `30`, `two-step` gets 70% of users.
+2. Under **Variants**, add `two-step` with weight `50` and `one-page` with weight `50`, and save. Weights are percentages and may total at most 100.
 3. Give anonymous visitors an ID, because the plugin does not create one. Set a cookie in `proxy.ts`, next to your `app` directory (`middleware.ts` and `export function middleware` before Next.js 16):
 
    ```typescript
@@ -172,7 +173,9 @@ This example continues with the `new-checkout` flag from the quick start. It giv
    }
    ```
 
-About one visitor in five now gets one of the new layouts, and a visitor keeps the same layout on every visit. `getUserVariant` does not look at the percentage, which is why the page checks `isUserInRollout` first. Raising the percentage keeps the users who were already in.
+About one visitor in five gets one of the new layouts. `getUserVariant` does not look at the percentage, which is why the page checks `isUserInRollout` first. Raising the percentage keeps the users who were already in.
+
+The result belongs to the ID, so a visitor keeps the same layout for as long as their ID stays the same. On this page the ID changes from the cookie value to the user ID when a visitor logs in, and their rollout result and layout can change with it. To keep one result across login, use the cookie value as `userId` for everyone, logged in or not.
 
 ## How a flag is evaluated
 
@@ -215,10 +218,12 @@ An empty string is hashed like any other ID by the helpers and hooks, so all cal
 
 A bucket is a number from 0 to 99 that the plugin derives from the flag name and the user ID with a fixed hash (FNV-1a followed by the MurmurHash3 finalizer). The helpers, the public endpoint and the client hooks share this code, so they give the same answer for the same flag and user.
 
+Within one version of the plugin the bucket depends on the flag name and the user ID only. Across versions nothing guarantees it: the hash changed once, in 0.2.0, which gave every user a new bucket, and no test fixes the bucket values. Read [UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) before you upgrade while an experiment runs.
+
 - A user is inside the rollout when their rollout bucket is below `rolloutPercentage`. Raising the percentage from 10 to 20 keeps the first 10% in and adds more users. Lowering it removes users.
 - Each flag has its own buckets, and the variant bucket uses a different hash key from the rollout bucket. Being in one flag's rollout says nothing about another flag, or about the variant.
 - Variants are picked by walking the list in order and adding up weights. With `two-step: 50, one-page: 50`, buckets 0 to 49 get `two-step` and 50 to 99 get `one-page`. Changing weights or reordering variants moves the boundaries, so some users change variant.
-- When the weights total less than 100, users in the remaining buckets get the first variant. Saving a flag whose weights total more than 100, or with a negative weight, fails with a validation error.
+- When the weights total less than 100, users in the remaining buckets get the first variant: with weights `30` and `30`, `two-step` gets 70% of users. Saving a flag whose weights total more than 100, or with a negative weight, fails with a validation error.
 - Buckets are whole numbers, so a fraction rounds up: a percentage of 12.5 covers buckets 0 to 12, which is 13%.
 - Renaming a flag gives every user a new bucket.
 
@@ -270,7 +275,7 @@ The helpers are exported from `@xtr-dev/payload-feature-flags/rsc` and take the 
 | `getAllFeatureFlags(payload)` | `Promise<Record<string, FeatureFlag>>`: the enabled flags, keyed by name |
 | `getFeatureFlagsByTag(tag, payload)` | `Promise<FeatureFlag[]>`: the flags with that tag, enabled or not |
 
-None of them throws. For a disabled or missing flag and for a failed lookup they return `false`, `null`, `{}` or `[]`, as listed under [Results for missing flags and failures](#results-for-missing-flags-and-failures). `getAllFeatureFlags` leaves disabled flags out and `getFeatureFlagsByTag` includes them. Both read at most 1000 flags and leave out the rest without an error.
+None of them throws. For a disabled or missing flag and for a failed lookup they return `false`, `null`, `{}` or `[]`, as listed under [Results for missing flags and failures](#results-for-missing-flags-and-failures). `getAllFeatureFlags` leaves disabled flags out and `getFeatureFlagsByTag` includes them.
 
 The [`FeatureFlag`](#types) type holds the flag's fields. To read a variant's `metadata`, find the variant by name in the flag:
 
@@ -319,24 +324,11 @@ Every hook returns `loading` and `error` (a message string or `null`) next to th
 | `useFeatureFlag(name)` | `isEnabled` and `flag`. Looks at `enabled` only. |
 | `useRolloutCheck(name, userId)` | `isInRollout` and `flag` |
 | `useVariantSelection(name, userId)` | `variant` (a name or `null`) and `flag` |
-| `useSpecificFeatureFlag(name)` | `flag` and `refetch`, for reading the flag's other fields |
-| `useFeatureFlags(initialFlags)` | `flags` and `refetch`: several flags in one request, disabled ones included. `initialFlags` is an array such as `[{ name: 'new-checkout' }]`. |
+| `useSpecificFeatureFlag(name)` | `flag` and `refetch`. Unlike `useFeatureFlag`, it can fetch the flag again, and it reports a missing flag as `flag: null` with an error. |
+| `useFeatureFlags(initialFlags)` | `flags` and `refetch`: several flags in one request, disabled ones included. `initialFlags` is an array such as `[{ name: 'new-checkout' }]`. Each object names a flag to fetch, and the hook returns it unchanged while loading, when the flag is missing and when the request fails. |
 | `withFeatureFlag(name, Fallback?, options?)(Component)` | A component that renders `Component` when `useFeatureFlag(name).isEnabled` is true, `Fallback` (or nothing) when it is false, and nothing while loading. It ignores the rollout percentage. |
 
-The hooks never throw. What they return when there is no flag with that name, or when the request fails:
-
-| Hook | Flag not found | Request failed |
-| --- | --- | --- |
-| `useFeatureFlag` | `isEnabled: false`, `flag: { name }`, `error: null` | The same values, with the message in `error` |
-| `useRolloutCheck` | `isInRollout: false`, `flag: null`, `error: "Feature flag '<name>' not found"` | `isInRollout: false`, `flag: null`, the message in `error` |
-| `useVariantSelection` | `variant: null`, `flag: null`, the same error | `variant: null`, `flag: null`, the message in `error` |
-| `useSpecificFeatureFlag` | `flag: null`, the same error | `flag: null`, the message in `error` |
-| `useFeatureFlags` | The object you passed for that name, `error: null` | The objects you passed, the message in `error` |
-| `withFeatureFlag` | Renders `Fallback` | Renders `Fallback` |
-
-The "Flag not found" column is for `source: 'collection'`, the default. With `source: 'public'` a flag that does not exist reads as disabled in every hook, without an error, and `flag` holds `name` and `enabled` only.
-
-[docs/client-hooks.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/client-hooks.md) lists when each hook sends a new request, what `useFeatureFlags` does with the objects you pass, and the request limits.
+The hooks never throw. A missing flag or a failed request reads as off, except in `useFeatureFlags`, which returns the objects you passed. [docs/client-hooks.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/client-hooks.md) lists what each hook returns in those two cases, when each hook sends a new request, and how many flags one request can carry.
 
 ### Hook options
 
@@ -361,7 +353,7 @@ const { variant } = useVariantSelection('new-checkout', userId, { source: 'publi
 The hooks send requests like this one. `no-such-flag` stands for a name without a flag:
 
 ```
-GET /api/feature-flags/evaluate?names=new-checkout,no-such-flag&userId=d
+GET /api/feature-flags/evaluate?names=new-checkout,no-such-flag&userId=visitor-8
 
 {
   "flags": {
@@ -384,7 +376,7 @@ The endpoint requires no authentication and skips the collection's access rules.
 
 The plugin applies no rate limit and sets no HTTP caching headers on this endpoint. The endpoint reads the database on every request and does not use the `cache` option, so limit the request rate in your reverse proxy or CDN if that matters to you.
 
-The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. A request to it then reaches Payload's route for one document of the collection, with `evaluate` as the ID. Hooks called with `source: 'public'` get that route's error (`Forbidden` for a logged-out visitor, `Not Found` for a logged-in user) and every flag reads as off.
+The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Forbidden` for a logged-out visitor and `Not Found` for a logged-in user, and every flag reads as off. The error comes from Payload's route for one document, which takes `evaluate` as a document ID.
 
 ## Evaluating flags you fetched yourself
 
@@ -403,7 +395,7 @@ The endpoint is left out, without a warning, when `publicEndpoint` is off, when 
 | `{ tag?: string, revalidate?: number \| false }` | The same, with your own tag or interval in seconds. `revalidate: false` keeps entries until the tag is cleared. |
 | A `FeatureFlagsCache` object | Your own store, such as Redis. See [docs/custom-cache.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md). |
 
-The plugin appends `afterChange` and `afterDelete` hooks to the collection, after your own, that clear the whole cache. A flag changed through Payload in the same server process shows on the next request.
+With `cache` on, the plugin appends `afterChange` and `afterDelete` hooks to the collection, after your own, that clear the whole cache. A flag changed through Payload in the same server process shows on the next request.
 
 Changes those hooks cannot see stay cached until `revalidate` runs out. That covers direct database writes and writes from another process or server instance, such as the Payload CLI, a seed script or a second app instance. With several instances and the default settings, turning a flag off can take up to 60 seconds to reach the other instances. Use `revalidate: false` only when every change goes through Payload in the same process, or clear the tag yourself with `revalidateTag('payload-feature-flags', { expire: 0 })` on Next.js 16 or `revalidateTag('payload-feature-flags')` on Next.js 15.
 
@@ -414,9 +406,9 @@ Only the helpers use the cache. The public endpoint, the client hooks and the da
 The dashboard is the plugin's own admin page. It shows the flags in one table with search (name, description, tags), sorting, and inline editing of `enabled` and `rolloutPercentage`. Each name links to Payload's edit form for that flag. It is available in two places:
 
 - At `/admin/feature-flags-overview`, next to Payload's standard list view. The admin navigation has no link to this page, so open the URL directly or link to it yourself. The path follows Payload's `routes.admin` setting and does not change with the collection slug.
-- As the collection's list view, replacing the standard one, when you set `enableCustomListView: true`. The table has no button for creating a flag. Create flags at `/admin/collections/feature-flags/create`.
+- As the collection's list view, replacing the standard one, when you set `enableCustomListView: true`. The **Feature Flags** link in the admin navigation then opens the dashboard. The table has no button for creating a flag. Create flags at `/admin/collections/feature-flags/create`.
 
-It needs a logged-in user with `read` access to the collection, and editing needs `update` access. It loads at most 1000 flags, in name order. The totals under the table count the loaded flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B tests" counts flags with at least one variant.
+It needs a logged-in user with `read` access to the collection, and editing needs `update` access. It lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B tests" counts flags with at least one variant.
 
 ## Reference
 
@@ -457,7 +449,7 @@ Changing `enableRollouts`, `enableVariants`, the slug or the fields changes the 
 | `description` | textarea | |
 | `enabled` | checkbox, required | Defaults to the `defaultValue` option. |
 | `rolloutPercentage` | number, 0 to 100 | Defaults to 100. Empty means everyone, 0 means nobody. Saving a value that is not a number fails with a validation error. |
-| `variants` | array of `name` (text, required), `weight` (number 0 to 100, required), `metadata` (JSON) | Weights may total at most 100. When they total less, the first variant gets the remainder. See [Bucketing](#bucketing). |
+| `variants` | array of `name` (text, required), `weight` (number 0 to 100, required), `metadata` (JSON) | Weights may total at most 100. [Bucketing](#bucketing) says what happens when they total less. |
 | `tags` | array of `tag` (text) | Used by `getFeatureFlagsByTag` and the dashboard's search. |
 | `metadata` | JSON | Free-form data for your own code. The plugin does not read it. |
 
@@ -469,7 +461,7 @@ The collection is a normal Payload collection, so the REST and GraphQL APIs and 
 
 | Import path | Exports |
 | --- | --- |
-| `@xtr-dev/payload-feature-flags` | `payloadFeatureFlags`, `isUserInRolloutBucket`, `selectVariantForUser`, `createNextCache`, `DEFAULT_CACHE_TAG`, and the types |
+| `@xtr-dev/payload-feature-flags` | `payloadFeatureFlags`, `isUserInRolloutBucket`, `selectVariantForUser`, `createNextCache` and `DEFAULT_CACHE_TAG` (both described in [docs/custom-cache.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md)), and the types |
 | `@xtr-dev/payload-feature-flags/rsc` | The [helpers](#reading-flags-on-the-server) |
 | `@xtr-dev/payload-feature-flags/client` | The [client hooks](#reading-flags-in-client-components), `withFeatureFlag`, `isUserInRolloutBucket`, `selectVariantForUser` |
 | `@xtr-dev/payload-feature-flags/views` | The dashboard components. Payload loads them through the import map. Your code does not import them. |
@@ -491,16 +483,15 @@ interface FeatureFlag {
 }
 ```
 
-`FeatureFlagDocument`, exported from `@xtr-dev/payload-feature-flags`, is a document as Payload stores and returns it (`payload.find`, the REST API, collection hooks). It has the same fields plus `id`, `createdAt` and `updatedAt`. Its empty optional fields are `null` (so write `doc.rolloutPercentage ?? 100`), and its array rows carry an `id`.
-
-Neither type includes fields added through `collectionOverrides.fields`. For those, use the type Payload generates for the collection in your `payload-types.ts`. With the default slug that type is also called `FeatureFlag`, so rename one of the two when a file imports both (`import type { FeatureFlag as FlagDocument } from './payload-types'`). The generated type is assignable to `FeatureFlagDocument`.
+For documents you read yourself with `payload.find` or the REST API, the package exports `FeatureFlagDocument`. [docs/evaluating-flags-yourself.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/evaluating-flags-yourself.md#document-types) describes it, and says which type to use for fields you added through `collectionOverrides.fields`.
 
 ## Limits and caveats
 
-- A flag has one value per database. Environments that share a database share flags.
+- A flag has one value per database. Environments that share a database share flags, and the plugin has no export or sync for copying flags from one database to another.
+- CI tests the plugin on SQLite only. The suite was run by hand on Postgres 16 (`@payloadcms/db-postgres` 3.94.2), where all tests pass, and on MongoDB 7 (`@payloadcms/db-mongodb` 3.94.2), where all pass except one that expects `null` for a field that was never set. MongoDB leaves such a field out of the document. The helpers and hooks handle both.
 - Flag names are plain strings. There are no typed flag names, and a misspelled name reads as off.
 - There is no built-in way to override a flag in tests or local development. Create or update the flag document instead, for example `payload.create({ collection: 'feature-flags', data: { name: 'new-checkout', enabled: true } })`.
-- `getAllFeatureFlags`, `getFeatureFlagsByTag`, `useFeatureFlags` and the dashboard each handle at most 1000 flags.
+- `getAllFeatureFlags`, `getFeatureFlagsByTag`, `useFeatureFlags` and the dashboard each read at most 1000 flags and leave out the rest without an error.
 - The collection keeps no history of flag changes unless you turn on `versions` through `collectionOverrides`.
 - With `cache` on, a flag changed before Next.js has served its first request, such as in `onInit`, does not clear the cache. The plugin logs a warning and the cached values stay until `revalidate` runs out. Changes made later outside a request, for example from a Payload job, do clear it.
 - The field descriptions and the dashboard are in English only.
@@ -516,7 +507,7 @@ Neither type includes fields added through `collectionOverrides.fields`. For tho
 
 ## Upgrading
 
-Minor versions may contain breaking changes until 1.0. [UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) says what to change for each version, and the [changelog](https://github.com/xtr-dev/payload-feature-flags/blob/main/CHANGELOG.md) lists every change.
+[UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) says what to change for each version, and the [changelog](https://github.com/xtr-dev/payload-feature-flags/blob/main/CHANGELOG.md) lists every change.
 
 The latest breaking change is in 0.4.0: creating, changing and deleting flags is limited to users of the admin auth collection. Before 0.4.0 any logged-in user of any auth collection could do it. UPGRADING.md has the snippet that restores the old behaviour.
 
