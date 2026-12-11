@@ -1,4 +1,4 @@
-# @xtr-dev/payload-feature-flags
+# Payload Feature Flags
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/logo.svg" width="96" height="96" alt="">
