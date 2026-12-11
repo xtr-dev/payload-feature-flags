@@ -2,7 +2,7 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
-## Unreleased (after 0.4.0)
+## To 0.4.1
 
 A rollout percentage that is not a number no longer opens a flag to every user.
 
