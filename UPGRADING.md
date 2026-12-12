@@ -4,10 +4,11 @@ What to change in your app for each version with breaking changes, newest first.
 
 ## Unreleased
 
-Nothing to change in your app unless it matches on the text of log lines.
+Nothing to change in your app unless it matches on the text of log lines or of the client hooks' errors.
 
 - With `cache` on, a flag changed outside a Next.js request (a seed script, `payload run`, a migration, a test) no longer prints the warning `Could not clear the feature flags cache` with a stack trace for every flag. The plugin logs one line per process at debug level through `payload.logger`. What is cached has not changed: a Next.js server in another process keeps its cached flags until `revalidate` runs out, as before.
 - Other failures to clear the cache were printed with `console.error` and a stack on every save. They are now a warning through `payload.logger`, once per process for each distinct error message, with the stack only when the logger's level is `debug` or lower.
+- The error of the client hooks after a failed request starts with the status code: `Failed to fetch feature flags: 403 Forbidden` where it was `Failed to fetch feature flags: Forbidden`. Over HTTP/2 and HTTP/3 it is `Failed to fetch feature flags: 403`, where the old text ended after the colon. Update code that compares the `error` string.
 - `FeatureFlagsCache.invalidate` receives an optional argument `{ logger }`. Existing cache objects keep working without a change.
 
 ## To 0.4.1

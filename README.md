@@ -392,7 +392,7 @@ The endpoint requires no authentication and skips the collection's access rules.
 
 The plugin applies no rate limit and sets no HTTP caching headers on this endpoint. The endpoint reads the database on every request and does not use the `cache` option, so limit the request rate in your reverse proxy or CDN if that matters to you.
 
-The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Forbidden` for a logged-out visitor and `Not Found` for a logged-in user, and every flag reads as off. The error comes from Payload's route for one document, which takes `evaluate` as a document ID.
+The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Failed to fetch feature flags: 403` for a logged-out visitor and `Failed to fetch feature flags: 404` for a logged-in user, and every flag reads as off. Over HTTP/1.1, which is what a local dev server speaks, the status text follows the code: `403 Forbidden` and `404 Not Found`. The error comes from Payload's route for one document, which takes `evaluate` as a document ID.
 
 ## Evaluating flags you fetched yourself
 
@@ -517,7 +517,7 @@ For documents you read yourself with `payload.find` or the REST API, the package
 ## Troubleshooting
 
 - **The dashboard or list view shows a missing component error.** Run `payload generate:importmap`.
-- **The client hooks return `Failed to fetch feature flags: Forbidden`, or flags are always off for logged-out visitors.** The visitor has no `read` access. See [Access control](#access-control).
+- **The client hooks return `Failed to fetch feature flags: 403`, or flags are always off for logged-out visitors.** The visitor has no `read` access. Over HTTP/1.1 the error reads `403 Forbidden`. See [Access control](#access-control).
 - **A flag with a rollout percentage is on for everyone.** `isFeatureEnabled` and `useFeatureFlag` ignore the percentage. Use `isUserInRollout` or `useRolloutCheck`.
 - **A page keeps showing a flag's old value.** The page is prerendered. See [Static rendering](#static-rendering). With `cache` on, a change from outside the app process shows after `revalidate` seconds. See [Caching](#caching).
 - **Creating or changing a flag over the API returns `403 Forbidden`.** Writes need a user of the admin auth collection. See [Access control](#access-control).

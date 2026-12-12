@@ -254,3 +254,48 @@ describe('flag names in the request URL', () => {
     expect(params.get('limit')).toBe('1')
   })
 })
+
+describe('error message for a failed request', () => {
+  /** A failed response as a browser reports it: over HTTP/2 and HTTP/3 `statusText` is empty. */
+  const failWith = (status: number, statusText: string) =>
+    fetchMock.mockImplementation(async () => ({ json: async () => ({}), ok: false, status, statusText }))
+
+  test.each([
+    ['HTTP/1.1', 'Forbidden', 'Failed to fetch feature flags: 403 Forbidden'],
+    ['HTTP/2', '', 'Failed to fetch feature flags: 403'],
+  ])('useFeatureFlags names the status code over %s', async (_protocol, statusText, message) => {
+    failWith(403, statusText)
+    const { result } = await renderHook(
+      (names: string[]) => useFeatureFlags(names.map((name) => ({ name })), { serverURL: SERVER }),
+      ['a'],
+    )
+
+    expect(result.current.error).toBe(message)
+  })
+
+  test.each([
+    ['HTTP/1.1', 'Not Found', 'Failed to fetch feature flags: 404 Not Found'],
+    ['HTTP/2', '', 'Failed to fetch feature flags: 404'],
+  ])('the public source names the status code over %s', async (_protocol, statusText, message) => {
+    failWith(404, statusText)
+    const { result } = await renderHook(
+      (name: string) => useFeatureFlag(name, { serverURL: SERVER, source: 'public' }),
+      'a',
+    )
+
+    expect(result.current.error).toBe(message)
+  })
+
+  test.each([
+    ['HTTP/1.1', 'Forbidden', 'Failed to fetch feature flag: 403 Forbidden'],
+    ['HTTP/2', '', 'Failed to fetch feature flag: 403'],
+  ])('useSpecificFeatureFlag names the status code over %s', async (_protocol, statusText, message) => {
+    failWith(403, statusText)
+    const { result } = await renderHook(
+      (name: string) => useSpecificFeatureFlag(name, { serverURL: SERVER }),
+      'a',
+    )
+
+    expect(result.current.error).toBe(message)
+  })
+})
