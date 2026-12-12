@@ -179,13 +179,104 @@ describe('createNextCache invalidation without a request context', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  test('warns instead of failing silently when there is no cache to clear', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  test('prints nothing when there is no request and no cache to clear, however many flags are saved', async () => {
+    // This is a seed script or `payload run`: next is installed, but the
+    // process is not a Next.js server, so revalidateTag throws its invariant.
+    const consoleSpies = (['debug', 'error', 'info', 'log', 'warn'] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
+    )
+    const logger = { debug: vi.fn(), warn: vi.fn() }
+    vi.resetModules()
+    const { payloadFeatureFlags: freshPlugin } = await import('../src/index.js')
+    const config = freshPlugin({ cache: true })({ collections: [] } as unknown as Config)
+    const afterChange = flagsCollection(config).hooks!.afterChange!.at(-1) as CollectionAfterChangeHook
+    const args = { req: { payload: { logger } } } as unknown as Parameters<CollectionAfterChangeHook>[0]
 
-    await createNextCache().invalidate()
+    for (let save = 0; save < 5; save++) {
+      await afterChange(args)
+    }
 
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(String(warn.mock.calls[0][0])).toContain('payload-feature-flags')
+    for (const spy of consoleSpies) {
+      expect(spy).not.toHaveBeenCalled()
+    }
+    expect(logger.warn).not.toHaveBeenCalled()
+    // One line at debug level, which Payload's default level (info) hides
+    expect(logger.debug).toHaveBeenCalledTimes(1)
+    expect(logger.debug.mock.calls[0][0]).toContain('tag "payload-feature-flags"')
+  })
+
+  test('recognises a missing request from the request store when the error text differs', async () => {
+    const fallback = vi.fn(async () => {})
+    globalWithCache.__incrementalCache = { revalidateTag: fallback }
+    vi.resetModules()
+    vi.doMock('next/cache.js', () => ({
+      revalidateTag: () => {
+        throw new Error('Invariant: no work store in revalidateTag')
+      },
+      unstable_cache: vi.fn(),
+    }))
+    const { createNextCache: createMockedNextCache } = await import('../src/cache.js')
+
+    await createMockedNextCache({ tag: 'my-flags' }).invalidate()
+
+    expect(fallback).toHaveBeenCalledWith('my-flags')
+    vi.doUnmock('next/cache.js')
+  })
+})
+
+/** Stands in for next's request store module, as it is during a request. */
+const mockRequestStore = () =>
+  vi.doMock('next/dist/server/app-render/work-async-storage.external.js', () => ({
+    workAsyncStorage: { getStore: () => ({ incrementalCache: {} }) },
+  }))
+const unmockRequestStore = () =>
+  vi.doUnmock('next/dist/server/app-render/work-async-storage.external.js')
+
+describe('createNextCache invalidation inside a Next.js request', () => {
+  afterEach(() => {
+    delete (globalThis as { __incrementalCache?: unknown }).__incrementalCache
+    vi.doUnmock('next/cache.js')
+    unmockRequestStore()
+    vi.restoreAllMocks()
+  })
+
+  test('every flag save clears the tag through revalidateTag and logs nothing', async () => {
+    const revalidateTag = vi.fn()
+    const logger = { debug: vi.fn(), warn: vi.fn() }
+    vi.resetModules()
+    vi.doMock('next/cache.js', () => ({ revalidateTag, unstable_cache: vi.fn() }))
+    mockRequestStore()
+    const { payloadFeatureFlags: freshPlugin } = await import('../src/index.js')
+    const config = freshPlugin({ cache: true })({ collections: [] } as unknown as Config)
+    const hooks = flagsCollection(config).hooks!
+    const args = { req: { payload: { logger } } }
+
+    await (hooks.afterChange!.at(-1) as (args: unknown) => Promise<void>)(args)
+    await (hooks.afterChange!.at(-1) as (args: unknown) => Promise<void>)(args)
+    await (hooks.afterDelete!.at(-1) as (args: unknown) => Promise<void>)(args)
+
+    expect(revalidateTag).toHaveBeenCalledTimes(3)
+    expect(revalidateTag).toHaveBeenCalledWith('payload-feature-flags', { expire: 0 })
+    expect(logger.debug).not.toHaveBeenCalled()
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  test('an error from revalidateTag during a request is not taken for a missing request', async () => {
+    const fallback = vi.fn()
+    ;(globalThis as { __incrementalCache?: unknown }).__incrementalCache = { revalidateTag: fallback }
+    const failure = new Error('cache handler unreachable')
+    vi.resetModules()
+    vi.doMock('next/cache.js', () => ({
+      revalidateTag: () => {
+        throw failure
+      },
+      unstable_cache: vi.fn(),
+    }))
+    mockRequestStore()
+    const { createNextCache: createMockedNextCache } = await import('../src/cache.js')
+
+    await expect(createMockedNextCache().invalidate()).rejects.toBe(failure)
+    expect(fallback).not.toHaveBeenCalled()
   })
 })
 
@@ -230,16 +321,79 @@ describe('createNextCache invalidation error handling', () => {
   test("the plugin's hook rethrows Next.js control-flow errors and logs others", async () => {
     const dynamicError = Object.assign(new Error('Dynamic server usage'), { digest: 'DYNAMIC_SERVER_USAGE' })
     const invalidate = vi.fn<() => Promise<void>>()
-    const config = applyPlugin({ cache: { invalidate, wrap: (_key, load) => load() } })
+    const logger = { debug: vi.fn(), warn: vi.fn() }
+    vi.resetModules()
+    const { payloadFeatureFlags: freshPlugin } = await import('../src/index.js')
+    const config = freshPlugin({ cache: { invalidate, wrap: (_key, load) => load() } })({
+      collections: [],
+    } as unknown as Config)
     const afterDelete = flagsCollection(config).hooks!.afterDelete!.at(-1)!
-    const args = {} as Parameters<typeof afterDelete>[0]
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const args = { req: { payload: { logger } } } as unknown as Parameters<typeof afterDelete>[0]
 
     invalidate.mockRejectedValueOnce(dynamicError)
     await expect(afterDelete(args)).rejects.toBe(dynamicError)
+    expect(logger.warn).not.toHaveBeenCalled()
 
     invalidate.mockRejectedValueOnce(new Error('redis down'))
     await expect(afterDelete(args)).resolves.toBeUndefined()
-    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(invalidate).toHaveBeenLastCalledWith({ logger })
+  })
+
+  test('a repeated failure is warned about once per process, through the logger and without a stack', async () => {
+    const invalidate = vi.fn<() => Promise<void>>(() => Promise.reject(new Error('redis down')))
+    const logger = { debug: vi.fn(), warn: vi.fn() }
+    const consoleSpies = (['error', 'warn'] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
+    )
+    vi.resetModules()
+    const { payloadFeatureFlags: freshPlugin } = await import('../src/index.js')
+    const config = freshPlugin({ cache: { invalidate, wrap: (_key, load) => load() } })({
+      collections: [],
+    } as unknown as Config)
+    const afterChange = flagsCollection(config).hooks!.afterChange!.at(-1) as CollectionAfterChangeHook
+    const args = { req: { payload: { logger } } } as unknown as Parameters<CollectionAfterChangeHook>[0]
+
+    for (let save = 0; save < 5; save++) {
+      await afterChange(args)
+    }
+
+    expect(invalidate).toHaveBeenCalledTimes(5)
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    // A plain string: no error object, so the logger prints no stack
+    expect(typeof logger.warn.mock.calls[0][0]).toBe('string')
+    expect(logger.warn.mock.calls[0][0]).toContain('redis down')
+
+    // A failure with another message is a new problem and is reported
+    invalidate.mockRejectedValueOnce(new Error('redis timeout'))
+    await afterChange(args)
+    expect(logger.warn).toHaveBeenCalledTimes(2)
+    for (const spy of consoleSpies) {
+      expect(spy).not.toHaveBeenCalled()
+    }
+  })
+
+  test('the warning carries the error, and so its stack, when the logger has debug on', async () => {
+    const failure = new Error('redis down')
+    const logger = { debug: vi.fn(), isLevelEnabled: (level: string) => level === 'debug', warn: vi.fn() }
+    vi.resetModules()
+    const { warnInvalidationFailedOnce } = await import('../src/cache.js')
+
+    warnInvalidationFailedOnce(failure, logger)
+
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(logger.warn.mock.calls[0][0]).toMatchObject({ err: failure })
+  })
+
+  test('without a logger the warning goes to console.warn as one line', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.resetModules()
+    const { warnInvalidationFailedOnce } = await import('../src/cache.js')
+
+    warnInvalidationFailedOnce(new Error('redis down'))
+    warnInvalidationFailedOnce(new Error('redis down'))
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]).toHaveLength(1)
   })
 })

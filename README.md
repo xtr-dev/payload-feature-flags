@@ -392,7 +392,7 @@ The endpoint requires no authentication and skips the collection's access rules.
 
 The plugin applies no rate limit and sets no HTTP caching headers on this endpoint. The endpoint reads the database on every request and does not use the `cache` option, so limit the request rate in your reverse proxy or CDN if that matters to you.
 
-The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Forbidden` for a logged-out visitor and `Not Found` for a logged-in user, and every flag reads as off. The error comes from Payload's route for one document, which takes `evaluate` as a document ID.
+The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Failed to fetch feature flags: 403` for a logged-out visitor and `Failed to fetch feature flags: 404` for a logged-in user, and every flag reads as off. Over HTTP/1.1, which is what a local dev server speaks, the status text follows the code: `403 Forbidden` and `404 Not Found`. The error comes from Payload's route for one document, which takes `evaluate` as a document ID.
 
 ## Evaluating flags you fetched yourself
 
@@ -414,6 +414,8 @@ The endpoint is left out, without a warning, when `publicEndpoint` is off, when 
 With `cache` on, the plugin appends `afterChange` and `afterDelete` hooks to the collection, after your own, that clear the whole cache. A flag changed through Payload in the same server process shows on the next request.
 
 Changes those hooks cannot see stay cached until `revalidate` runs out. That covers direct database writes and writes from another process or server instance, such as the Payload CLI, a seed script or a second app instance. With several instances and the default settings, turning a flag off can take up to 60 seconds to reach the other instances. Use `revalidate: false` only when every change goes through Payload in the same process, or clear the tag yourself with `revalidateTag('payload-feature-flags', { expire: 0 })` on Next.js 16 or `revalidateTag('payload-feature-flags')` on Next.js 15.
+
+A script that changes flags while the site is running, such as a seed or `payload run` against the live database, is one of those writes from another process. The script's process has no Next.js cache, so it clears nothing, and the running server keeps its cached flags for up to `revalidate` seconds. The script logs one line about this at debug level, which Payload's default log level hides. If the change has to show sooner, restart the server, or give the site a route handler that calls `revalidateTag` with the cache tag and request that route from the script.
 
 Only the helpers use the cache. The public endpoint, the client hooks and the dashboard always read current data. Outside a Next.js server, for example in a standalone script, `cache: true` has no effect and lookups read the database. Next.js marks `unstable_cache` as unstable, so its behaviour can change between Next.js versions. The plugin is tested with Next.js 16.4.
 
@@ -509,13 +511,13 @@ For documents you read yourself with `payload.find` or the REST API, the package
 - There is no built-in way to override a flag in tests or local development. Create or update the flag document instead, for example `payload.create({ collection: 'feature-flags', data: { name: 'new-checkout', enabled: true } })`.
 - `getAllFeatureFlags`, `getFeatureFlagsByTag`, `useFeatureFlags` and the dashboard each read at most 1000 flags and leave out the rest without an error.
 - The collection keeps no history of flag changes unless you turn on `versions` through `collectionOverrides`.
-- With `cache` on, a flag changed before Next.js has served its first request, such as in `onInit`, does not clear the cache. The plugin logs a warning and the cached values stay until `revalidate` runs out. Changes made later outside a request, for example from a Payload job, do clear it.
+- With `cache` on, a flag changed before Next.js has served its first request, such as in `onInit`, does not clear the cache. The plugin logs one line at debug level and the cached values stay until `revalidate` runs out. Changes made later outside a request, for example from a Payload job, do clear it.
 - The field descriptions and the dashboard are in English only.
 
 ## Troubleshooting
 
 - **The dashboard or list view shows a missing component error.** Run `payload generate:importmap`.
-- **The client hooks return `Failed to fetch feature flags: Forbidden`, or flags are always off for logged-out visitors.** The visitor has no `read` access. See [Access control](#access-control).
+- **The client hooks return `Failed to fetch feature flags: 403`, or flags are always off for logged-out visitors.** The visitor has no `read` access. Over HTTP/1.1 the error reads `403 Forbidden`. See [Access control](#access-control).
 - **A flag with a rollout percentage is on for everyone.** `isFeatureEnabled` and `useFeatureFlag` ignore the percentage. Use `isUserInRollout` or `useRolloutCheck`.
 - **A page keeps showing a flag's old value.** The page is prerendered. See [Static rendering](#static-rendering). With `cache` on, a change from outside the app process shows after `revalidate` seconds. See [Caching](#caching).
 - **Creating or changing a flag over the API returns `403 Forbidden`.** Writes need a user of the admin auth collection. See [Access control](#access-control).

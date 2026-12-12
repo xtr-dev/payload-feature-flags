@@ -96,6 +96,16 @@ export function buildCollectionFlagURL(config: RequestConfig, name: string): str
  */
 const MAX_FLAGS_PER_REQUEST = 1000
 
+/**
+ * The status of a failed response for an error message: the code, followed by
+ * the reason phrase when there is one ("403 Forbidden"). HTTP/2 and HTTP/3
+ * responses carry no reason phrase, so behind most CDNs and reverse proxies
+ * `statusText` is empty and only the code identifies the failure ("403").
+ */
+function describeStatus(response: Pick<Response, 'status' | 'statusText'>): string {
+  return response.statusText ? `${response.status} ${response.statusText}` : String(response.status)
+}
+
 async function fetchPublicFlags(
   config: RequestConfig,
   names: string[],
@@ -103,7 +113,7 @@ async function fetchPublicFlags(
 ): Promise<Record<string, PublicFlagResponse>> {
   const response = await fetch(buildPublicFlagsURL(config, names, userId))
   if (!response.ok) {
-    throw new Error(`Failed to fetch feature flags: ${response.statusText}`)
+    throw new Error(`Failed to fetch feature flags: ${describeStatus(response)}`)
   }
   const result = await response.json()
   return result && typeof result.flags === 'object' && result.flags !== null ? result.flags : {}
@@ -229,7 +239,7 @@ export function useFeatureFlags(
       } else {
         const response = await fetch(buildCollectionFlagsURL(config, names))
         if (!response.ok) {
-          throw new Error(`Failed to fetch feature flags: ${response.statusText}`)
+          throw new Error(`Failed to fetch feature flags: ${describeStatus(response)}`)
         }
         const result = await response.json()
         if (result.docs && Array.isArray(result.docs)) {
@@ -352,7 +362,7 @@ function useSingleFeatureFlag(
 
       const response = await fetch(buildCollectionFlagURL(config, flagName))
       if (!response.ok) {
-        throw new Error(`Failed to fetch feature flag: ${response.statusText}`)
+        throw new Error(`Failed to fetch feature flag: ${describeStatus(response)}`)
       }
       const result = await response.json()
       finish(

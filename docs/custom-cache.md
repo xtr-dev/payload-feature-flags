@@ -6,8 +6,8 @@ The plugin's `cache` option keeps the results of the server helpers between requ
 interface FeatureFlagsCache {
   /** Return the cached result for `key`, or run `load`, store its result and return it. */
   wrap<T>(key: string[], load: () => Promise<T>): Promise<T>
-  /** Drop every entry. Called after any flag is changed or deleted. */
-  invalidate(): Promise<void> | void
+  /** Drop every entry. Called after any flag is changed or deleted. `context.logger` is `payload.logger`. */
+  invalidate(context?: { logger?: FeatureFlagsLogger }): Promise<void> | void
 }
 ```
 
@@ -50,8 +50,10 @@ This example never expires entries. A flag changed by a direct database write, o
 
 ## When the plugin calls `invalidate`
 
-The plugin calls `invalidate` from `afterChange` and `afterDelete` hooks on the collection, after your own hooks. An error thrown by `invalidate` is logged with `console.error` and does not fail the flag change.
+The plugin calls `invalidate` from `afterChange` and `afterDelete` hooks on the collection, after your own hooks. The hooks pass `{ logger }`, where `logger` is `payload.logger`; your cache can use it or ignore the argument, as the example above does.
+
+An error thrown by `invalidate` does not fail the flag change. The plugin logs it as a warning through `payload.logger`, once per process for each distinct error message, so fifty saves against a store that is down give one line. The warning holds the error message without the stack; the stack is added when the logger's level is `debug` or lower.
 
 ## The Next.js cache as a building block
 
-`createNextCache({ tag?, revalidate? })` returns the cache that `cache: true` uses. It is exported from `@xtr-dev/payload-feature-flags` with `DEFAULT_CACHE_TAG` (`'payload-feature-flags'`) and the `FeatureFlagsCache` and `NextCacheOptions` types.
+`createNextCache({ tag?, revalidate? })` returns the cache that `cache: true` uses. It is exported from `@xtr-dev/payload-feature-flags` with `DEFAULT_CACHE_TAG` (`'payload-feature-flags'`) and the `FeatureFlagsCache`, `FeatureFlagsCacheContext`, `FeatureFlagsLogger` and `NextCacheOptions` types.
