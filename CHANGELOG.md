@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.3...v0.5.0) - 2026-12-12
+
+### Breaking
+- remove the exported types PayloadID and FeatureFlagsCustomConfig ([#89](https://github.com/xtr-dev/payload-feature-flags/issues/89)) ([801856d](https://github.com/xtr-dev/payload-feature-flags/commit/801856df8e748cd846c408132fa670a67d020c11))
+
+### Other
+- name the 0.5.0 section in the upgrade guide ([#90](https://github.com/xtr-dev/payload-feature-flags/issues/90)) ([e203ae1](https://github.com/xtr-dev/payload-feature-flags/commit/e203ae18eee1bf7d676431b4d3521dcbf8d08827))
+- remove the template's example Playwright test ([#88](https://github.com/xtr-dev/payload-feature-flags/issues/88)) ([2c5b9c8](https://github.com/xtr-dev/payload-feature-flags/commit/2c5b9c8b312894780bbe6f591024f7d83416f61a))
+- add knip, drop unused code and template leftovers ([#86](https://github.com/xtr-dev/payload-feature-flags/issues/86)) ([4c47fc6](https://github.com/xtr-dev/payload-feature-flags/commit/4c47fc638083056b87ab0d31d876504e6d22f83e))
+
 ## [0.4.3](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.2...v0.4.3) - 2026-12-12
 
 ### Fixes

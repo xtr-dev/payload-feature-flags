@@ -3,6 +3,65 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.5.0",
+      "date": "2026-12-12",
+      "commit": "e203ae1",
+      "breaking": true,
+      "groups": {
+        "breaking": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "remove the exported types PayloadID and FeatureFlagsCustomConfig (#89)",
+            "commit": "801856d",
+            "hash": "801856df8e748cd846c408132fa670a67d020c11",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "features": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "remove the exported types PayloadID and FeatureFlagsCustomConfig (#89)",
+            "commit": "801856d",
+            "hash": "801856df8e748cd846c408132fa670a67d020c11",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name the 0.5.0 section in the upgrade guide (#90)",
+            "commit": "e203ae1",
+            "hash": "e203ae18eee1bf7d676431b4d3521dcbf8d08827",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "chore",
+            "scope": null,
+            "description": "remove the template's example Playwright test (#88)",
+            "commit": "2c5b9c8",
+            "hash": "2c5b9c8b312894780bbe6f591024f7d83416f61a",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "chore",
+            "scope": null,
+            "description": "add knip, drop unused code and template leftovers (#86)",
+            "commit": "4c47fc6",
+            "hash": "4c47fc638083056b87ab0d31d876504e6d22f83e",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.4.3",
       "date": "2026-12-12",
       "commit": "f183d82",
@@ -15,14 +74,8 @@
             "description": "log nothing when a flag is saved outside a Next.js request, and one warning for other cache failures (#84)",
             "commit": "60cb9c6",
             "hash": "60cb9c66a209c656c7a4e90795d9f389f12e4cae",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "other": [
@@ -32,14 +85,8 @@
             "description": "name the 0.4.3 section in the upgrade guide (#85)",
             "commit": "f183d82",
             "hash": "f183d82273abc5794e27f431bb8ed1c37c7fc567",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -47,14 +94,8 @@
             "description": "fix the empty userId claim and unresolved references in the README (#83)",
             "commit": "980c3a4",
             "hash": "980c3a466a7adee7b1902fbd708f96c3d0bc07d2",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -62,14 +103,8 @@
             "description": "link the docs badge to plugins.xtr.dev (#82)",
             "commit": "18e3519",
             "hash": "18e351924e7831e28fdf2258e0a29d2fd510af74",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -87,14 +122,8 @@
             "description": "add the MIT LICENSE file, copyright xtr.dev (#81)",
             "commit": "54fd1b1",
             "hash": "54fd1b1ca93b9a48efc2f377d9a6cdd2615a6efa",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -102,14 +131,8 @@
             "description": "title the README \"Payload Feature Flags\" (#80)",
             "commit": "72b6480",
             "hash": "72b6480bd73c24f14c447c5a9410412b0330ea3e",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -117,14 +140,8 @@
             "description": "README logo, badges and screenshots (#79)",
             "commit": "04e2557",
             "hash": "04e2557d4d66093f261881d6ab5c759330ac5838",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -142,14 +159,8 @@
             "description": "a non-numeric rollout percentage no longer puts every user in the rollout (#75)",
             "commit": "650f5ef",
             "hash": "650f5ef38d8006478ebcd934fc7d1a1459aff228",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "other": [
@@ -159,14 +170,8 @@
             "description": "name the upgrade notes for 0.4.1 (#78)",
             "commit": "41be78f",
             "hash": "41be78f209dbc148b8f40dfbd566ef008d5c8057",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -174,14 +179,8 @@
             "description": "move the rollout percentage upgrade notes out of the 0.4.0 entry (#77)",
             "commit": "2e49f52",
             "hash": "2e49f529e5539777ab62aa655e3bd824e40bc2af",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -189,14 +188,8 @@
             "description": "answer the last review stops in the README and move hook and type details to docs pages (#76)",
             "commit": "6f4d92c",
             "hash": "6f4d92cff093a74bed192b08ddcadd83373c2a19",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -214,14 +207,8 @@
             "description": "limit creating, changing and deleting flags to admin users by default (#72)",
             "commit": "a72d50c",
             "hash": "a72d50cbf11cbdf22bc0efc3e9df19b147403249",
-            "author": "Bas",
             "breaking": true,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "features": [
@@ -231,14 +218,8 @@
             "description": "limit creating, changing and deleting flags to admin users by default (#72)",
             "commit": "a72d50c",
             "hash": "a72d50cbf11cbdf22bc0efc3e9df19b147403249",
-            "author": "Bas",
             "breaking": true,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "fixes": [
@@ -248,14 +229,8 @@
             "description": "refetch client hooks on argument change, encode flag names, validate variant weights (#71)",
             "commit": "6b470a9",
             "hash": "6b470a9cd9641bdfe5b985b95be80c0d3e925d07",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "fix",
@@ -263,14 +238,8 @@
             "description": "make the demo app type-check and build (#69)",
             "commit": "2958f6e",
             "hash": "2958f6e59838733c6b67e86330c2ae578e225f3f",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "other": [
@@ -280,14 +249,8 @@
             "description": "define terms before use, reorder the rollout walkthrough and move cache and hook details to docs/ (#74)",
             "commit": "dd37b58",
             "hash": "dd37b582fa913e8493fae9715c59865353031a64",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -295,14 +258,8 @@
             "description": "add a rollout walkthrough, a hook behaviour table and printed types to the README (#73)",
             "commit": "f990f89",
             "hash": "f990f8922d08d54c0d2eeadf25a85d73deae3292",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -310,14 +267,8 @@
             "description": "rewrite the README around evaluation rules, access defaults and a verified quick start (#70)",
             "commit": "9a785ad",
             "hash": "9a785ad0deab46357226cac72b2301a86c631b2f",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -335,14 +286,8 @@
             "description": "make the root FeatureFlag type match what helpers return and add FeatureFlagDocument (#67)",
             "commit": "ed3fd3d",
             "hash": "ed3fd3da0e0acb62918cbc0dc7d46cb2749490f2",
-            "author": "Bas",
             "breaking": true,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "fixes": [
@@ -352,14 +297,8 @@
             "description": "make the root FeatureFlag type match what helpers return and add FeatureFlagDocument (#67)",
             "commit": "ed3fd3d",
             "hash": "ed3fd3da0e0acb62918cbc0dc7d46cb2749490f2",
-            "author": "Bas",
             "breaking": true,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "other": [
@@ -369,14 +308,8 @@
             "description": "move the dev environment to Next 16.4 and Payload 3.94 (#68)",
             "commit": "0aa1444",
             "hash": "0aa1444b209f3304e6fe550671c34b5f0751094f",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -384,14 +317,8 @@
             "description": "replace the pre-release warning with a short v0.x note (#66)",
             "commit": "961f667",
             "hash": "961f66739524c16b003c8d35106702061914d475",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -409,14 +336,8 @@
             "description": "show a 0% rollout as partial in the admin dashboard (#65)",
             "commit": "df51a07",
             "hash": "df51a075b4fe0f4f3550c50b6c3cd8ea66883554",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "fix",
@@ -424,34 +345,8 @@
             "description": "return description and tags from client feature flag hooks (#43)",
             "commit": "3bd6b62",
             "hash": "3bd6b6294a8fe760ddc82c62285b67c6b0e5b51b",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "sleepymoth.77a8 <sleepymoth.77a8@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Haiku 4.5 <noreply@anthropic.com>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "saltymango.9d05 <saltymango.9d05@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "turbopotato808.d309 <turbopotato808.d309@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "angryraptor.6a3a <angryraptor.6a3a@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "frostyllama.fe98 <frostyllama.fe98@agents.wandel.local>"
-              }
-            ]
+            "notes": []
           }
         ],
         "other": [
@@ -461,14 +356,8 @@
             "description": "audit README and docs for accuracy and brevity (#64)",
             "commit": "377f7ab",
             "hash": "377f7ab515d73e35bc14a77cd319410c15d00ab8",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "ci",
@@ -476,14 +365,8 @@
             "description": "run checks on pull requests (#63)",
             "commit": "c0b0007",
             "hash": "c0b00076acf17ed9752c2860ccc436e7d00469aa",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "build",
@@ -491,14 +374,8 @@
             "description": "lint TypeScript sources and fix the findings (#62)",
             "commit": "4713b10",
             "hash": "4713b10dbc4c48b7fa11b9eca1b66ac27838a700",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "deps",
@@ -506,14 +383,8 @@
             "description": "bump Payload to 3.90, Next to 15.4.11 and refresh dev dependencies (#59)",
             "commit": "208061c",
             "hash": "208061c39022760dd003dfafd736c95588303ca2",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "build",
@@ -521,14 +392,8 @@
             "description": "remove unused devDependencies and the stale package-lock.json (#58)",
             "commit": "67222d5",
             "hash": "67222d589c8dee715f8384eaf0241d76981fe04c",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "docs",
@@ -536,38 +401,8 @@
             "description": "require Payload 3.56, fix troubleshooting and versioning notes in README (#28)",
             "commit": "7b06609",
             "hash": "7b06609f38107922f0d52d41803f22d581838800",
-            "author": "XTR Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "grus.04d6 <grus.04d6@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "neptune.7b6f <neptune.7b6f@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "oberon.9841 <oberon.9841@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "mimas.732f <mimas.732f@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Bas <30904649+bvdaakster@users.noreply.github.com>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Bas van den Aakster <bvdaakster@gmail.com>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "test",
@@ -575,14 +410,8 @@
             "description": "fix the collectionOverrides spec import after moving it to dev/ (#57)",
             "commit": "99c58a1",
             "hash": "99c58a1fd7633b1d7d926dd58d67dab70acbebba",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "test",
@@ -590,22 +419,8 @@
             "description": "cover collectionOverrides pass-through (#39)",
             "commit": "cc43f81",
             "hash": "cc43f81eab37270ee2887242d53cb6013fa65f25",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "umbriel.45f3 <umbriel.45f3@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "alphard.299f <alphard.299f@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "test",
@@ -613,14 +428,8 @@
             "description": "check flag name is required and unique and enabled is required (#38)",
             "commit": "d530ce6",
             "hash": "d530ce67b4cfad04ad5beb2e778f0152eb4029bd",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "fluffygecko26.5ce0 <fluffygecko26.5ce0@agents.wandel.local>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "test",
@@ -628,18 +437,8 @@
             "description": "check the plugin preserves host collections, views and endpoints (#37)",
             "commit": "48cb0b7",
             "hash": "48cb0b7fa4a6d44afbfcb3499faf845b7ea31037",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "grumpyyeti123.9370 <grumpyyeti123.9370@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -657,14 +456,8 @@
             "description": "bucket rollouts and variants per flag and treat rolloutPercentage 0 as nobody (#54)",
             "commit": "e74fbe5",
             "hash": "e74fbe548ab90a0012bcf5728df09203ff897a65",
-            "author": "Bas",
             "breaking": true,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "fixes": [
@@ -674,14 +467,8 @@
             "description": "bucket rollouts and variants per flag and treat rolloutPercentage 0 as nobody (#54)",
             "commit": "e74fbe5",
             "hash": "e74fbe548ab90a0012bcf5728df09203ff897a65",
-            "author": "Bas",
             "breaking": true,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "fix",
@@ -689,22 +476,8 @@
             "description": "render /admin/feature-flags-overview as a root view (Payload 3.56 to 3.94) (#40)",
             "commit": "3096620",
             "hash": "3096620ad9ecca1ed2ed16b1b73682951344b4db",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "turbowombat.f038 <turbowombat.f038@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Sonnet 5 <noreply@anthropic.com>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "ninjamango.a697 <ninjamango.a697@agents.wandel.local>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "fix",
@@ -712,14 +485,8 @@
             "description": "pass an immediate-expiry profile to revalidateTag (#55)",
             "commit": "418f163",
             "hash": "418f1638ee3d5fe958729a946d8109cfd62584af",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ],
         "other": [
@@ -729,14 +496,8 @@
             "description": "add @eslint/js so pnpm lint runs (#56)",
             "commit": "bc18625",
             "hash": "bc1862515f7983e7b66ce380d032a9560bd52d52",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           }
         ]
       }
@@ -754,7 +515,6 @@
             "description": "align React peer dependency floor",
             "commit": "7ff2cd9",
             "hash": "7ff2cd92f99bbbae9a467f23e31255dd1ff19e14",
-            "author": "titan.7f33",
             "breaking": false,
             "notes": []
           },
@@ -764,7 +524,6 @@
             "description": "declare runtime peer dependencies",
             "commit": "01dfa5f",
             "hash": "01dfa5f5d4a18e187158ff9765846fd3ffd097ab",
-            "author": "peacock.acf3",
             "breaking": false,
             "notes": []
           }
@@ -776,14 +535,8 @@
             "description": "declare the repository for npm trusted publishing (#53)",
             "commit": "b15670d",
             "hash": "b15670df2399699154d8db9d73cd1e11c3b9ad25",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "test",
@@ -791,18 +544,8 @@
             "description": "make pnpm test run the Vitest suite instead of exit 0 (#23)",
             "commit": "86fe535",
             "hash": "86fe535529058464865de58c63c9638c80298675",
-            "author": "XTR Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "wobblybacon.c67d <wobblybacon.c67d@agents.wandel.local>"
-              },
-              {
-                "title": "Co-authored-by",
-                "text": "Bas <30904649+bvdaakster@users.noreply.github.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "ci",
@@ -810,14 +553,8 @@
             "description": "release through the shared workflow with xtr-dev/changelog (#51)",
             "commit": "251e2cf",
             "hash": "251e2cfe06de475d79c9b9800ebca100e37d8522",
-            "author": "Bas",
             "breaking": false,
-            "notes": [
-              {
-                "title": "Co-authored-by",
-                "text": "Claude Opus 5.5 <noreply@anthropic.com>"
-              }
-            ]
+            "notes": []
           },
           {
             "type": "ci",
@@ -825,7 +562,6 @@
             "description": "check the version only when a PR releases (#44)",
             "commit": "1b4b729",
             "hash": "1b4b7296bdfa42404e3ba6350533cd580d00ada5",
-            "author": "Bas",
             "breaking": false,
             "notes": []
           }
