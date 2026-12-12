@@ -15,9 +15,9 @@ Feature flags for Payload CMS v3, stored in a collection in your own database an
 
 <p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flags-overview.png" width="820" alt="The plugin's dashboard in the Payload admin panel: a table of six flags with their status, description, enabled checkbox, rollout percentage, variant count and tags, and totals underneath."></p>
 
-A flag has an on/off state, an optional rollout percentage and optional variants. A variant is a named alternative with a weight, such as `two-step` and `one-page` for a checkout. The plugin assigns users to rollouts and variants by hashing the flag name and a user ID you pass, so the same user always gets the same result. You read flags with server functions, or with React hooks in client components, and the plugin adds a dashboard page to the admin panel.
+A flag has an on/off state, an optional rollout percentage, which is the share of users who get the flag, and optional variants. A variant is a named alternative with a weight, such as `two-step` and `one-page` for a checkout. The plugin assigns users to rollouts and variants by hashing the flag name and a user ID you pass, so the same user always gets the same result. You read flags with server functions, or with React hooks in client components, and the plugin adds a dashboard page to the admin panel.
 
-It does not record which user saw which variant, so it has no analytics or experiment results, and it has no targeting rules other than the percentage, no scheduling and no per-environment values.
+The plugin does not record which user saw which variant, so it has no analytics or experiment results, and it has no targeting rules other than the percentage, no scheduling and no per-environment values.
 
 ```tsx
 import { getUserVariant, isFeatureEnabled, isUserInRollout } from '@xtr-dev/payload-feature-flags/rsc'
@@ -87,7 +87,7 @@ The plugin does not depend on Next.js directly. The dashboard is part of Payload
    })
    ```
 
-3. Regenerate the admin import map, because the plugin adds a page to the admin panel: the flag overview at `/admin/feature-flags-overview` ([Admin dashboard](#admin-dashboard)). If you use generated types, regenerate those too.
+3. Regenerate the admin import map, because the plugin adds a page to the admin panel: the dashboard at `/admin/feature-flags-overview` ([Admin dashboard](#admin-dashboard)). If you use generated types, regenerate those too.
 
    ```bash
    pnpm payload generate:importmap
@@ -228,7 +228,7 @@ The helpers never throw. A failed lookup is logged with `console.error` and then
 
 The plugin only hashes `userId` and does not look it up. Use a Payload user ID, a session ID, or an ID from a cookie. With more than one auth collection, prefix the user ID with the collection slug, because the IDs of different collections overlap.
 
-An empty string is hashed like any other ID by the helpers and hooks, so all callers passing `''` share one result. The public endpoint treats an empty `userId` as not sent and leaves `variant` and `inRollout` out of its response.
+An empty string is hashed like any other ID by the helpers, and by the client hooks when they read the collection, which is their default. All callers passing `''` then share one result. The [public endpoint](#public-endpoint), an optional route that evaluates flags on the server for the client hooks, treats an empty `userId` as not sent and leaves `variant` and `inRollout` out of its response. Hooks that read it with an empty `userId` return `isInRollout: false` and `variant: null`.
 
 ### Bucketing
 
@@ -254,7 +254,7 @@ The plugin's default access rules for the collection are:
 
 Every user of the admin auth collection can change flags, whatever role fields you gave that collection. Users of other auth collections, such as customers or members, can read whole flags but get `403 Forbidden` on writes. Logged-out visitors cannot read flags over the REST or GraphQL API. The [client hooks](#reading-flags-in-client-components) read the REST API unless you tell them otherwise, so for a logged-out visitor they return an error and every flag reads as off.
 
-Set your own rules through the `collectionOverrides.access` plugin option. Operations you leave out keep the defaults above.
+Set your own rules through the `collectionOverrides.access` plugin option. Operations you leave out keep the plugin's defaults.
 
 ```typescript
 payloadFeatureFlags({
@@ -424,7 +424,7 @@ The dashboard is the plugin's own admin page. It shows the flags in one table wi
 - At `/admin/feature-flags-overview`, next to Payload's standard list view. The admin navigation has no link to this page, so open the URL directly or link to it yourself. The path follows Payload's `routes.admin` setting and does not change with the collection slug.
 - As the collection's list view, replacing the standard one, when you set `enableCustomListView: true`. The **Feature Flags** link in the admin navigation then opens the dashboard. The table has no button for creating a flag. Create flags at `/admin/collections/feature-flags/create`.
 
-It needs a logged-in user with `read` access to the collection, and editing needs `update` access. It lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B tests" counts flags with at least one variant.
+The dashboard needs a logged-in user with `read` access to the collection, and editing needs `update` access. It lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.
 
 ## Reference
 
@@ -440,8 +440,8 @@ All options are optional.
 | `enableCustomListView` | `boolean` | `false` | Replace the collection's list view with the [dashboard](#admin-dashboard), which has no button for creating a flag. No effect while `disabled` is `true`. |
 | `publicEndpoint` | `boolean` | `false` | Add `GET /api/<slug>/evaluate`. See [Public endpoint](#public-endpoint). |
 | `cache` | `boolean`, options or cache object | `false` | Cache the helpers across requests. See [Caching](#caching). |
-| `collectionOverrides` | `CollectionOverrides` | | Changes to the collection. See below. |
-| `disabled` | `boolean` | `false` | Does not turn flags off. Leaves out the plugin's admin pages and the public endpoint. See below. |
+| `collectionOverrides` | `CollectionOverrides` | | Changes to the collection, such as its slug, fields and access rules. |
+| `disabled` | `boolean` | `false` | Does not turn flags off. Leaves out the plugin's admin pages and the public endpoint, and keeps the collection. |
 
 `disabled: true` does not turn flags off. To turn a flag off, untick **Enabled** on it. The option leaves out the `/admin/feature-flags-overview` page, the custom list view and the public endpoint, and keeps the collection. The helpers, the client hooks with `source: 'collection'` and the cache keep working, and the database schema stays the same, so no migration is needed. Taking the plugin out of `plugins` would instead remove the collection from the schema.
 
