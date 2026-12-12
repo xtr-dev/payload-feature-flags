@@ -3,6 +3,78 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.4.3",
+      "date": "2026-12-12",
+      "commit": "f183d82",
+      "breaking": false,
+      "groups": {
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "log nothing when a flag is saved outside a Next.js request, and one warning for other cache failures (#84)",
+            "commit": "60cb9c6",
+            "hash": "60cb9c66a209c656c7a4e90795d9f389f12e4cae",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name the 0.4.3 section in the upgrade guide (#85)",
+            "commit": "f183d82",
+            "hash": "f183d82273abc5794e27f431bb8ed1c37c7fc567",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "fix the empty userId claim and unresolved references in the README (#83)",
+            "commit": "980c3a4",
+            "hash": "980c3a466a7adee7b1902fbd708f96c3d0bc07d2",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "link the docs badge to plugins.xtr.dev (#82)",
+            "commit": "18e3519",
+            "hash": "18e351924e7831e28fdf2258e0a29d2fd510af74",
+            "author": "Bas",
+            "breaking": false,
+            "notes": [
+              {
+                "title": "Co-authored-by",
+                "text": "Claude Fable 5.2 <noreply@anthropic.com>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "version": "0.4.2",
       "date": "2026-12-11",
       "commit": "54fd1b1",

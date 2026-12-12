@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.3](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.2...v0.4.3) - 2026-12-12
+
+### Fixes
+- log nothing when a flag is saved outside a Next.js request, and one warning for other cache failures ([#84](https://github.com/xtr-dev/payload-feature-flags/issues/84)) ([60cb9c6](https://github.com/xtr-dev/payload-feature-flags/commit/60cb9c66a209c656c7a4e90795d9f389f12e4cae))
+
+### Other
+- name the 0.4.3 section in the upgrade guide ([#85](https://github.com/xtr-dev/payload-feature-flags/issues/85)) ([f183d82](https://github.com/xtr-dev/payload-feature-flags/commit/f183d82273abc5794e27f431bb8ed1c37c7fc567))
+- fix the empty userId claim and unresolved references in the README ([#83](https://github.com/xtr-dev/payload-feature-flags/issues/83)) ([980c3a4](https://github.com/xtr-dev/payload-feature-flags/commit/980c3a466a7adee7b1902fbd708f96c3d0bc07d2))
+- link the docs badge to plugins.xtr.dev ([#82](https://github.com/xtr-dev/payload-feature-flags/issues/82)) ([18e3519](https://github.com/xtr-dev/payload-feature-flags/commit/18e351924e7831e28fdf2258e0a29d2fd510af74))
+
 ## [0.4.2](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.1...v0.4.2) - 2026-12-11
 
 ### Other
