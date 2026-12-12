@@ -9,7 +9,7 @@ Guidance for AI agents working in this repository.
 ## Commands
 
 - `pnpm dev`: demo app (Next.js + Payload, SQLite) at http://localhost:3000
-- `pnpm test`: Vitest suite (`dev/*.spec.ts`). `pnpm test:e2e` runs Playwright separately.
+- `pnpm test`: Vitest suite (`dev/*.spec.ts`).
 - `pnpm lint` / `pnpm lint:fix`: ESLint (`@payloadcms/eslint-config`, type-aware)
 - `pnpm knip`: knip in default and `--production` mode (`knip.jsonc`): unused files, exports and dependencies, and imports of packages that `package.json` does not list
 - `pnpm build`: copy assets, emit types with `tsc`, compile with SWC into `dist/`
