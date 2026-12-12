@@ -2,7 +2,7 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
-## Unreleased
+## To 0.5.0
 
 Two types are no longer exported from `@xtr-dev/payload-feature-flags`. Only types change, so nothing changes at run time, and an app that does not import them has nothing to do.
 
