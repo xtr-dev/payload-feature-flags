@@ -2,6 +2,19 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
+## Unreleased
+
+Two types are no longer exported from `@xtr-dev/payload-feature-flags`. Only types change, so nothing changes at run time, and an app that does not import them has nothing to do.
+
+- `PayloadID` is removed. Write `number | string`, or `FeatureFlagDocument['id']` for the id of a flag document.
+- `FeatureFlagsCustomConfig` is removed. It described what the plugin stores under `config.custom.payloadFeatureFlags`, which is still `collectionSlug` and, with the `cache` option, `cache`. Code that reads those settings can declare the shape itself:
+
+  ```typescript
+  import type { FeatureFlagsCache } from '@xtr-dev/payload-feature-flags'
+
+  type FeatureFlagsSettings = { cache?: FeatureFlagsCache; collectionSlug: string }
+  ```
+
 ## To 0.4.3
 
 Nothing to change in your app unless it matches on the text of log lines or of the client hooks' errors.

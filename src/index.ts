@@ -25,7 +25,7 @@ export type {
 } from './cache.js'
 // Export shared types for users of the plugin
 export type { PublicFeatureFlag, PublicFeatureFlagsResponse } from './endpoints/publicFlags.js'
-export type { FeatureFlag, FeatureFlagDocument, PayloadID } from './types/index.js'
+export type { FeatureFlag, FeatureFlagDocument } from './types/index.js'
 
 /**
  * Key under `config.custom` where the plugin records its own settings for the
@@ -34,7 +34,8 @@ export type { FeatureFlag, FeatureFlagDocument, PayloadID } from './types/index.
  */
 export const FEATURE_FLAGS_CUSTOM_KEY = 'payloadFeatureFlags'
 
-export type FeatureFlagsCustomConfig = {
+/** What the plugin stores under `config.custom[FEATURE_FLAGS_CUSTOM_KEY]`. */
+type FeatureFlagsCustomConfig = {
   /** Other plugin settings stored under the same key (kept when merging). */
   [key: string]: unknown
   /** Cross-request cache for the RSC helpers, set by the `cache` option. */
