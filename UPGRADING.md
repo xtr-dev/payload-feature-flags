@@ -2,7 +2,7 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
-## Unreleased
+## To 0.4.3
 
 Nothing to change in your app unless it matches on the text of log lines or of the client hooks' errors.
 
