@@ -26,6 +26,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm lint
+      # Unused files, exports and dependencies, and dependencies that are
+      # imported but not listed (knip.jsonc).
+      - run: pnpm knip
       - run: npx tsc --noEmit
       - run: pnpm build
       # The demo app is the only place dev/ is type-checked and where Next.js

@@ -11,6 +11,7 @@ Guidance for AI agents working in this repository.
 - `pnpm dev`: demo app (Next.js + Payload, SQLite) at http://localhost:3000
 - `pnpm test`: Vitest suite (`dev/*.spec.ts`). `pnpm test:e2e` runs Playwright separately.
 - `pnpm lint` / `pnpm lint:fix`: ESLint (`@payloadcms/eslint-config`, type-aware)
+- `pnpm knip`: knip in default and `--production` mode (`knip.jsonc`): unused files, exports and dependencies, and imports of packages that `package.json` does not list
 - `pnpm build`: copy assets, emit types with `tsc`, compile with SWC into `dist/`
 - `npx tsc --noEmit`: type check of `src`
 - `pnpm dev:build`: production build of the demo app, which also type-checks `dev/` (needs no `dist/`: `dev/tsconfig.json` maps the package name to `src`)
@@ -42,6 +43,7 @@ Tests live in `dev/` next to the demo app (`dev/payload.config.ts`, SQLite). The
 
 - PR titles use conventional commits (`feat:`, `fix:`, `docs:`, `deps:`, `ci:`, ...); a `!` or a `BREAKING CHANGE` footer marks breaking changes.
 - Never bump `package.json` versions or edit `CHANGELOG.md` in PRs.
+- `pnpm.overrides` in `package.json` pins every `typescript` in the dependency tree to the version in `devDependencies`. `@payloadcms/eslint-config` depends on an older TypeScript of its own, and with two versions installed the type-aware lint rules can end up running on the older one and crash.
 - A PR with a breaking change adds what hosts have to do to `UPGRADING.md`, under the version it will ship in. The README links there with absolute GitHub URLs, because the npm package holds only `dist`.
-- CI (`.github/workflows/ci.yml`) runs `pnpm test`, `pnpm lint`, `tsc --noEmit`, `pnpm build` and `pnpm dev:build` on every PR.
+- CI (`.github/workflows/ci.yml`) runs `pnpm test`, `pnpm lint`, `pnpm knip`, `tsc --noEmit`, `pnpm build` and `pnpm dev:build` on every PR.
 - Releases are manual: Actions → Release → Run workflow (`.github/workflows/release.yml`, the shared xtr-dev workflow using xtr-dev/changelog). It derives the version and changelog from commits since the last tag and runs `pnpm test` and `pnpm lint` first.

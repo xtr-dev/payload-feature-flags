@@ -3,10 +3,10 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { isUserInRolloutBucket, selectVariantForUser } from '../bucketing.js'
 
 /** Path of the public endpoint, relative to the feature flags collection. */
-export const PUBLIC_FLAGS_PATH = '/evaluate'
+const PUBLIC_FLAGS_PATH = '/evaluate'
 
 /** Most flag names one request may ask for. */
-export const MAX_PUBLIC_FLAG_NAMES = 100
+const MAX_PUBLIC_FLAG_NAMES = 100
 
 /**
  * What the public endpoint returns per flag. Only the name and on/off state
@@ -30,6 +30,8 @@ export interface PublicFeatureFlagsResponse {
 /**
  * Same bucketing as `isUserInRollout` in the RSC helpers, so a user gets the
  * same answer from the server helpers and from the public endpoint.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
  */
 export function resolveRollout(
   flagName: string,
@@ -42,6 +44,8 @@ export function resolveRollout(
 
 /**
  * Same weighted selection as `getUserVariant` in the RSC helpers.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
  */
 export function resolveVariant(flagName: string, userId: string, enabled: boolean, variants: unknown): null | string {
   return enabled ? selectVariantForUser(flagName, userId, variants) : null

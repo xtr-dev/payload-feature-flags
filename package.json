@@ -3,6 +3,7 @@
   "version": "0.4.3",
   "description": "Feature flags plugin for Payload CMS - manage feature toggles, A/B tests, and gradual rollouts",
   "license": "MIT",
+  "author": "xtr.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/xtr-dev/payload-feature-flags.git"
@@ -52,6 +53,7 @@
     "dev:payload": "cross-env PAYLOAD_CONFIG_PATH=./dev/payload.config.ts payload",
     "generate:importmap": "pnpm dev:generate-importmap",
     "generate:types": "pnpm dev:generate-types",
+    "knip": "knip && knip --production",
     "lint": "eslint",
     "lint:fix": "eslint ./src --fix",
     "prepublishOnly": "pnpm clean && pnpm build",
@@ -66,7 +68,6 @@
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/ui": "3.94.2",
     "@playwright/test": "^1.65.1",
-    "@swc-node/register": "1.10.9",
     "@swc/cli": "0.6.0",
     "@swc/core": "^1.16.22",
     "@types/node": "^22.20.7",
@@ -76,6 +77,8 @@
     "cross-env": "^7.0.3",
     "eslint": "^9.39.5",
     "graphql": "^16.15.0",
+    "happy-dom": "^20.14.6",
+    "knip": "^6.55.0",
     "next": "16.4.6",
     "payload": "3.94.2",
     "prettier": "^3.10.1",
@@ -102,7 +105,10 @@
       "sharp",
       "esbuild",
       "unrs-resolver"
-    ]
+    ],
+    "overrides": {
+      "typescript": "$typescript"
+    }
   },
   "registry": "https://registry.npmjs.org/",
   "packageManager": "pnpm@10.12.4+sha512.5ea8b0deed94ed68691c9bad4c955492705c5eeb8a87ef86bc62c74a26b037b08ff9570f108b2e4dbd1dd1a9186fea925e527f141c648e85af45631074680184"

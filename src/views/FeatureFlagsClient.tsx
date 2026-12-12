@@ -676,5 +676,5 @@ const FeatureFlagsClientComponent = ({
   )
 }
 
-export const FeatureFlagsClient = memo(FeatureFlagsClientComponent)
+const FeatureFlagsClient = memo(FeatureFlagsClientComponent)
 export default FeatureFlagsClient
