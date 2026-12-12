@@ -18,6 +18,8 @@ const FEATURE_FLAGS_CUSTOM_KEY = 'payloadFeatureFlags'
  * used when present. Configs built by older plugin versions lack it, so the
  * helper falls back to finding a collection with a unique text `name` field
  * and a checkbox `enabled` field, and finally to `feature-flags`.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
  */
 export function getCollectionSlug(payload: Payload): string {
   try {

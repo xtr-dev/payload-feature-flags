@@ -56,7 +56,7 @@ export type NextCacheOptions = {
 export const DEFAULT_CACHE_TAG = 'payload-feature-flags'
 
 /** Default `revalidate` for `createNextCache`, in seconds. */
-export const DEFAULT_CACHE_REVALIDATE = 60
+const DEFAULT_CACHE_REVALIDATE = 60
 
 /**
  * The incremental cache a Next.js server registers on `globalThis`. It is what

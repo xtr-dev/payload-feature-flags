@@ -1,0 +1,40 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    // The published entry points. package.json `exports` names the built files
+    // in dist/, which knip cannot trace back to src/ because the output
+    // directory is passed on the command line (`tsc --outDir dist`) and is not
+    // in tsconfig.json.
+    "src/index.ts!",
+    "src/exports/{client,rsc,views}.ts!",
+    // The demo app lives in dev/ and not in the repository root, where knip's
+    // Next.js plugin looks, so its config and the files Next.js loads by
+    // convention are named here.
+    "dev/app/**/{layout,page,not-found,route}.{ts,tsx}",
+    // Loaded through PAYLOAD_CONFIG_PATH (the `dev:payload` script) and the
+    // `@payload-config` alias.
+    "dev/payload.config.ts",
+    // Vitest type tests (`typecheck.include` in vitest.config.js).
+    "dev/**/*.test-d.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}!", "dev/**/*.{ts,tsx,js,mjs}"],
+  // The aliases of dev/tsconfig.json; knip reads only the root tsconfig.json.
+  // The demo app and its generated import map import the plugin by package
+  // name, which is how the admin components that src/index.ts registers by
+  // string path ('@xtr-dev/payload-feature-flags/views#...') count as used.
+  "paths": {
+    "@payload-config": ["dev/payload.config.ts"],
+    "@xtr-dev/payload-feature-flags": ["src/index.ts"],
+    "@xtr-dev/payload-feature-flags/*": ["src/exports/*.ts"]
+  },
+  "ignore": [
+    // Written by `payload generate:types`; it exports a type for every
+    // collection whether or not a test uses it.
+    "dev/payload-types.ts"
+  ],
+  "ignoreDependencies": [
+    // The formatter editors run on save (.vscode/settings.json,
+    // .prettierrc.json). No script calls it.
+    "prettier"
+  ]
+}

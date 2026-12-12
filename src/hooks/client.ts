@@ -54,6 +54,8 @@ function fitsCommaSeparatedList(name: string): boolean {
  * understand, so a front end can be upgraded before a separately deployed
  * Payload server. Otherwise each name gets its own `name` parameter, which the
  * endpoint reads verbatim.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
  */
 export function buildPublicFlagsURL(config: RequestConfig, names: string[], userId?: string): string {
   const params = new URLSearchParams()
@@ -78,13 +80,19 @@ export function buildPublicFlagsURL(config: RequestConfig, names: string[], user
  * contains one in two, and leaves array elements as they are. Names are
  * percent-encoded so `&`, `#`, `+` and spaces reach the server as part of the
  * name instead of ending or altering the parameter.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
  */
 export function buildCollectionFlagsURL(config: RequestConfig, names: string[]): string {
   const filters = names.map((name, index) => `where[name][in][${index}]=${encodeURIComponent(name)}`)
   return `${config.serverURL}${config.apiPath}/${config.collectionSlug}?${[...filters, `limit=${MAX_FLAGS_PER_REQUEST}`].join('&')}`
 }
 
-/** URL of Payload's REST API for the one flag with the given name, percent-encoded like the list request. */
+/**
+ * URL of Payload's REST API for the one flag with the given name, percent-encoded like the list request.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
+ */
 export function buildCollectionFlagURL(config: RequestConfig, name: string): string {
   return `${config.serverURL}${config.apiPath}/${config.collectionSlug}?where[name][equals]=${encodeURIComponent(name)}&limit=1`
 }

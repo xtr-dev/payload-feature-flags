@@ -29,13 +29,17 @@ function hash32(input: string): number {
   return hash >>> 0
 }
 
-/** Bucket 0-99 that decides whether `userId` is inside the rollout of `flagName`. */
+/**
+ * Bucket 0-99 that decides whether `userId` is inside the rollout of `flagName`.
+ *
+ * @internal Exported for the tests in dev/; no entry point re-exports it.
+ */
 export function getRolloutBucket(flagName: string, userId: string): number {
   return hash32(`${flagName}:${userId}`) % 100
 }
 
 /** Bucket 0-99 that decides which variant of `flagName` `userId` gets. */
-export function getVariantBucket(flagName: string, userId: string): number {
+function getVariantBucket(flagName: string, userId: string): number {
   return hash32(`${flagName}:variant:${userId}`) % 100
 }
 

@@ -4,11 +4,11 @@ export type { FeatureFlag }
 
 // Payload returns omitted optional fields as null (see FeatureFlagDocument);
 // FeatureFlag advertises them as optional (`?:`) and never null.
-export function nullToUndefined<T>(value: null | T | undefined): T | undefined {
+function nullToUndefined<T>(value: null | T | undefined): T | undefined {
   return value ?? undefined
 }
 
-export function mapVariants(value: unknown): FeatureFlag['variants'] {
+function mapVariants(value: unknown): FeatureFlag['variants'] {
   if (!Array.isArray(value)) {
     return undefined
   }
@@ -23,7 +23,7 @@ export function mapVariants(value: unknown): FeatureFlag['variants'] {
   })
 }
 
-export function mapTags(value: unknown): FeatureFlag['tags'] {
+function mapTags(value: unknown): FeatureFlag['tags'] {
   if (!Array.isArray(value)) {
     return undefined
   }
