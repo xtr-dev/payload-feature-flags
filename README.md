@@ -415,6 +415,8 @@ With `cache` on, the plugin appends `afterChange` and `afterDelete` hooks to the
 
 Changes those hooks cannot see stay cached until `revalidate` runs out. That covers direct database writes and writes from another process or server instance, such as the Payload CLI, a seed script or a second app instance. With several instances and the default settings, turning a flag off can take up to 60 seconds to reach the other instances. Use `revalidate: false` only when every change goes through Payload in the same process, or clear the tag yourself with `revalidateTag('payload-feature-flags', { expire: 0 })` on Next.js 16 or `revalidateTag('payload-feature-flags')` on Next.js 15.
 
+A script that changes flags while the site is running, such as a seed or `payload run` against the live database, is one of those writes from another process. The script's process has no Next.js cache, so it clears nothing, and the running server keeps its cached flags for up to `revalidate` seconds. The script logs one line about this at debug level, which Payload's default log level hides. If the change has to show sooner, restart the server, or give the site a route handler that calls `revalidateTag` with the cache tag and request that route from the script.
+
 Only the helpers use the cache. The public endpoint, the client hooks and the dashboard always read current data. Outside a Next.js server, for example in a standalone script, `cache: true` has no effect and lookups read the database. Next.js marks `unstable_cache` as unstable, so its behaviour can change between Next.js versions. The plugin is tested with Next.js 16.4.
 
 ## Admin dashboard
@@ -509,7 +511,7 @@ For documents you read yourself with `payload.find` or the REST API, the package
 - There is no built-in way to override a flag in tests or local development. Create or update the flag document instead, for example `payload.create({ collection: 'feature-flags', data: { name: 'new-checkout', enabled: true } })`.
 - `getAllFeatureFlags`, `getFeatureFlagsByTag`, `useFeatureFlags` and the dashboard each read at most 1000 flags and leave out the rest without an error.
 - The collection keeps no history of flag changes unless you turn on `versions` through `collectionOverrides`.
-- With `cache` on, a flag changed before Next.js has served its first request, such as in `onInit`, does not clear the cache. The plugin logs a warning and the cached values stay until `revalidate` runs out. Changes made later outside a request, for example from a Payload job, do clear it.
+- With `cache` on, a flag changed before Next.js has served its first request, such as in `onInit`, does not clear the cache. The plugin logs one line at debug level and the cached values stay until `revalidate` runs out. Changes made later outside a request, for example from a Payload job, do clear it.
 - The field descriptions and the dashboard are in English only.
 
 ## Troubleshooting

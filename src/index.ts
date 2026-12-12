@@ -1,6 +1,11 @@
-import type { Access, CollectionConfig, Config, Field } from 'payload'
+import type { Access, CollectionConfig, Config, Field, PayloadRequest } from 'payload'
 
-import { type FeatureFlagsCache, type NextCacheOptions, resolveCacheOption } from './cache.js'
+import {
+  type FeatureFlagsCache,
+  type NextCacheOptions,
+  resolveCacheOption,
+  warnInvalidationFailedOnce,
+} from './cache.js'
 import { createPublicFlagsEndpoint } from './endpoints/publicFlags.js'
 import { validateRolloutPercentage, validateVariantWeights } from './validation.js'
 
@@ -12,7 +17,12 @@ export type CollectionOverrides = {
 
 export { isUserInRolloutBucket, selectVariantForUser } from './bucketing.js'
 export { createNextCache, DEFAULT_CACHE_TAG } from './cache.js'
-export type { FeatureFlagsCache, NextCacheOptions } from './cache.js'
+export type {
+  FeatureFlagsCache,
+  FeatureFlagsCacheContext,
+  FeatureFlagsLogger,
+  NextCacheOptions,
+} from './cache.js'
 // Export shared types for users of the plugin
 export type { PublicFeatureFlag, PublicFeatureFlagsResponse } from './endpoints/publicFlags.js'
 export type { FeatureFlag, FeatureFlagDocument, PayloadID } from './types/index.js'
@@ -255,9 +265,11 @@ export const payloadFeatureFlags =
     // With a cache, any flag change has to clear it, so the invalidation hooks
     // run after the host's own afterChange / afterDelete hooks.
     const cache = resolveCacheOption(cacheOption)
-    const invalidateCache = async () => {
+    const invalidateCache = async ({ req }: { req?: PayloadRequest }) => {
+      // `req` is absent only when a host calls the hook by hand without one.
+      const logger = req?.payload?.logger
       try {
-        await cache?.invalidate()
+        await cache?.invalidate({ logger })
       } catch (error) {
         // Next.js control-flow errors (DynamicServerError and the like) carry
         // a string `digest` and must reach Next.js, so they are rethrown.
@@ -267,7 +279,7 @@ export const payloadFeatureFlags =
           // eslint-disable-next-line @typescript-eslint/only-throw-error -- rethrows Next.js control-flow objects unchanged, whatever their type
           throw error
         }
-        console.error('Failed to clear the feature flags cache:', error)
+        warnInvalidationFailedOnce(error, logger)
       }
     }
     const hooks: CollectionConfig['hooks'] = cache
