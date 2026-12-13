@@ -8,6 +8,11 @@ import type { FeatureFlagDocument } from '../types/index.js'
 import { DASHBOARD_FLAG_LIMIT } from './constants.js'
 import FeatureFlagsClient from './FeatureFlagsClient.js'
 
+// Must match FEATURE_FLAGS_CUSTOM_KEY in src/index.ts. Repeated here, as in
+// src/hooks/server.ts, so that the views do not import the plugin's entry
+// module.
+const FEATURE_FLAGS_CUSTOM_KEY = 'payloadFeatureFlags'
+
 async function fetchInitialFlags(payload: any, collectionSlug: string): Promise<FeatureFlagDocument[]> {
   try {
     const result = await payload.find({
@@ -116,12 +121,19 @@ export async function renderFeatureFlagsOverview({
   // Check if user can update feature flags
   const canUpdateFeatureFlags = permissions?.collections?.[collectionSlug]?.update || false
 
+  // The plugin records `enableReadOnlyNotice: false` under its key in
+  // `config.custom` (src/index.ts). Any other state, including a host that
+  // renders this view without the plugin's entry, shows the line.
+  const showReadOnlyNotice =
+    payload?.config?.custom?.[FEATURE_FLAGS_CUSTOM_KEY]?.enableReadOnlyNotice !== false
+
   return (
     <FeatureFlagsClient
       canUpdate={canUpdateFeatureFlags}
       collectionSlug={collectionSlug}
       initialFlags={initialFlags}
       maxFlags={DASHBOARD_FLAG_LIMIT}
+      showReadOnlyNotice={showReadOnlyNotice}
     />
   )
 }

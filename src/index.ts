@@ -42,6 +42,12 @@ type FeatureFlagsCustomConfig = {
   cache?: FeatureFlagsCache
   /** Slug of the collection the plugin created for feature flags. */
   collectionSlug: string
+  /**
+   * Present, and `false`, only when the `enableReadOnlyNotice` option turns
+   * the dashboard's read-only line off. The dashboard views read it from here
+   * because Payload gives a collection's list view no props from the plugin.
+   */
+  enableReadOnlyNotice?: false
 }
 
 export type PayloadFeatureFlagsConfig = {
@@ -84,6 +90,14 @@ export type PayloadFeatureFlagsConfig = {
    * @default false
    */
   enableCustomListView?: boolean
+  /**
+   * Show the line "Your account can view feature flags but cannot change
+   * them." on the dashboard to a user without `update` access to the
+   * collection. Set to `false` when your admin panel already tells such a
+   * user that the account is read-only. The fields stay disabled either way.
+   * @default true
+   */
+  enableReadOnlyNotice?: boolean
   /**
    * Enable percentage-based rollouts
    * @default true
@@ -129,6 +143,7 @@ export const payloadFeatureFlags =
       defaultValue = false,
       disabled = false,
       enableCustomListView = false,
+      enableReadOnlyNotice = true,
       enableRollouts = true,
       enableVariants = true,
       publicEndpoint = false,
@@ -340,6 +355,7 @@ export const payloadFeatureFlags =
     const customConfig: FeatureFlagsCustomConfig = {
       ...config.custom?.[FEATURE_FLAGS_CUSTOM_KEY],
       collectionSlug,
+      ...(enableReadOnlyNotice ? {} : { enableReadOnlyNotice: false }),
     }
     config.custom = {
       ...config.custom,
