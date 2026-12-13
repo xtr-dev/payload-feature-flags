@@ -1,8 +1,8 @@
 # Dependabot configuration for this repository.
 #
 # Security updates arrive as one pull request for all packages that have an open alert,
-# instead of one pull request per package. Version updates run weekly and are grouped so
-# that packages which only work together at the same version are raised together.
+# instead of one pull request per package. Version updates run weekly; minor and patch
+# releases of development tools share one pull request.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -11,21 +11,28 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # payload and the @payloadcms/* packages are pinned to one exact version in
+    # package.json and Payload refuses to start unless all of them are on that same
+    # version. Dependabot raises only `payload` itself, even with the packages in one
+    # group, so its pull request can never pass. Version updates of these packages are
+    # therefore made by hand, all together. Listing every update type keeps this to
+    # version updates: security updates for these packages still arrive.
+    ignore:
+      - dependency-name: payload
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: '@payloadcms/*'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
     groups:
       security:
         applies-to: security-updates
         patterns:
           - '*'
-      # payload and the @payloadcms/* packages are pinned to one exact version in
-      # package.json and must all be on that same version. @payloadcms/eslint-config has
-      # its own version numbers and is left to the development group.
-      payload:
-        applies-to: version-updates
-        patterns:
-          - payload
-          - '@payloadcms/*'
-        exclude-patterns:
-          - '@payloadcms/eslint-config'
       # Minor and patch releases of development tools in one pull request. A major release
       # of a tool gets a pull request of its own, because it needs its changelog read.
       development:
