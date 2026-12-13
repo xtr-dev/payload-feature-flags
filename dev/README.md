@@ -11,6 +11,7 @@ pnpm dev
 - Admin: http://localhost:3000/admin
 - Dashboard: http://localhost:3000/admin/feature-flags-overview
 - Public endpoint: http://localhost:3000/api/feature-flags/evaluate?names=new-feature
+- MCP server: `POST http://localhost:3000/api/mcp` (`@payloadcms/plugin-mcp` with `featureFlagsMcp()`). Create a key under **MCP > API Keys** in the admin panel and send it as `Authorization: Bearer <key>`.
 
 ## Users
 

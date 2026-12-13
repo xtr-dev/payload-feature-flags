@@ -64,6 +64,7 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     users: UserAuthOperations;
+    'payload-mcp-api-keys': PayloadMcpApiKeyAuthOperations;
   };
   blocks: {};
   collections: {
@@ -72,6 +73,7 @@ export interface Config {
     users: User;
     media: Media;
     'feature-flags': FeatureFlag;
+    'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +86,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'feature-flags': FeatureFlagsSelect<false> | FeatureFlagsSelect<true>;
+    'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -99,13 +102,31 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: User | PayloadMcpApiKey;
   jobs: {
     tasks: unknown;
     workflows: unknown;
   };
 }
 export interface UserAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
+  };
+}
+export interface PayloadMcpApiKeyAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -249,7 +270,7 @@ export interface FeatureFlag {
    */
   rolloutPercentage?: number | null;
   /**
-   * Define variants for A/B testing
+   * Define variants for A/B testing. Weights are percentages and may add up to at most 100.
    */
   variants?:
     | {
@@ -258,7 +279,7 @@ export interface FeatureFlag {
          */
         name: string;
         /**
-         * Weight for this variant (all weights should sum to 100)
+         * Percentage of users who get this variant. If the weights add up to less than 100, the first variant also gets the remainder.
          */
         weight: number;
         /**
@@ -317,6 +338,76 @@ export interface FeatureFlag {
   createdAt: string;
 }
 /**
+ * API keys control which collections, resources, tools, and prompts MCP clients can access
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-mcp-api-keys".
+ */
+export interface PayloadMcpApiKey {
+  id: number;
+  /**
+   * The user that the API key is associated with.
+   */
+  user: number | User;
+  /**
+   * A useful label for the API key.
+   */
+  label?: string | null;
+  /**
+   * The purpose of the API key.
+   */
+  description?: string | null;
+  featureFlags?: {
+    /**
+     * Allow clients to find feature-flags.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update feature-flags.
+     */
+    update?: boolean | null;
+  };
+  posts?: {
+    /**
+     * Allow clients to find posts.
+     */
+    find?: boolean | null;
+  };
+  'payload-mcp-tool'?: {
+    /**
+     * List feature flags with their state. Read-only. Returns JSON { total, flags: [{ name, description, enabled, rolloutPercentage, variants: [{ name, weight }], tags }] } sorted by name, holding only the flags and fields this API key's user can read. rolloutPercentage null means no gradual rollout (everyone). All filters are optional and combine with AND. Use this to find flag names and to answer "which flags are on / tagged X / partly rolled out / running an A/B test"; use the collection's find tool when you need other fields of a flag document.
+     */
+    featureFlagsList?: boolean | null;
+    /**
+     * Evaluate one feature flag for one user. Read-only. Returns JSON { name, found, userId, enabled, inRollout, variant }: "enabled" is the flag's switch, "inRollout" whether this user ID is inside the percentage rollout of an enabled flag, "variant" the A/B variant assigned to this user ID or null. These are the answers the app's own isFeatureEnabled, isUserInRollout and getUserVariant helpers give. A name with no readable flag gives found: false with everything off. A null answer together with "hiddenFields" means this API key's user may not read that field. Use featureFlags_explain when you need the reason.
+     */
+    featureFlagsEvaluate?: boolean | null;
+    /**
+     * Explain why a feature flag is on or off for a user, for questions like "why does user 42 not see the new checkout?". Read-only. Returns the same JSON as featureFlags_evaluate plus "why": one sentence per answer that names the cause (the flag is switched off, no user ID was given, the user's bucket is outside the rollout percentage, the flag has no variants, ...) with the bucket numbers involved, and "flag": the flag's current settings. found: false means there is no flag of that name that this API key's user can read.
+     */
+    featureFlagsExplain?: boolean | null;
+    /**
+     * Switch one feature flag on or off. WRITES: the change is live for the app's users at once. Changes only the "enabled" field; rollout percentage and variants stay as they are and apply again when the flag is on. Returns JSON { changed, flag, previous }; changed: false means the flag already had that state. Fails with error "forbidden" when this API key's user may not update flags and "not_found" when it cannot read a flag of that name.
+     */
+    featureFlagsSetEnabled?: boolean | null;
+    /**
+     * Set the rollout percentage of one feature flag: the share of users (by user ID) who are inside the rollout while the flag is on. WRITES: live at once. 100 means every user, 0 means nobody. Raising the percentage keeps the users who were already inside and adds more; lowering it removes some. It does not switch the flag on: a flag that is off stays off for everyone (use featureFlags_setEnabled). Returns JSON { changed, flag, previous }. Fails with "forbidden", "not_found" or "invalid".
+     */
+    featureFlagsSetRollout?: boolean | null;
+    /**
+     * Replace the A/B variants of one feature flag. WRITES: live at once, and changing weights moves some users to another variant. Pass the complete list: variants you leave out are removed, and an empty list removes all variants. Weights are percentages of users and may total at most 100; when they total less, the first variant also gets the remaining users. A variant that keeps its name keeps its stored metadata. Returns JSON { changed, flag, previous }. Fails with "forbidden", "not_found" or "invalid" (for example when the weights total more than 100).
+     */
+    featureFlagsSetVariants?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  enableAPIKey?: boolean | null;
+  apiKey?: string | null;
+  apiKeyIndex?: string | null;
+  hasAPIKey?: boolean | null;
+  collection: 'payload-mcp-api-keys';
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -359,12 +450,21 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'feature-flags';
         value: number | FeatureFlag;
+      } | null)
+    | ({
+        relationTo: 'payload-mcp-api-keys';
+        value: number | PayloadMcpApiKey;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: number | User;
+      }
+    | {
+        relationTo: 'payload-mcp-api-keys';
+        value: number | PayloadMcpApiKey;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -374,10 +474,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: number | User;
+      }
+    | {
+        relationTo: 'payload-mcp-api-keys';
+        value: number | PayloadMcpApiKey;
+      };
   key?: string | null;
   value?:
     | {
@@ -499,6 +604,42 @@ export interface FeatureFlagsSelect<T extends boolean = true> {
   jiraTicket?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-mcp-api-keys_select".
+ */
+export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
+  user?: T;
+  label?: T;
+  description?: T;
+  featureFlags?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
+  posts?:
+    | T
+    | {
+        find?: T;
+      };
+  'payload-mcp-tool'?:
+    | T
+    | {
+        featureFlagsList?: T;
+        featureFlagsEvaluate?: T;
+        featureFlagsExplain?: T;
+        featureFlagsSetEnabled?: T;
+        featureFlagsSetRollout?: T;
+        featureFlagsSetVariants?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  enableAPIKey?: T;
+  apiKey?: T;
+  apiKeyIndex?: T;
+  hasAPIKey?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

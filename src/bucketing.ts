@@ -69,8 +69,13 @@ export function getRolloutBucket(flagName: string, userId: string): number {
   return hash32(`${flagName}:${userId}`) % 100
 }
 
-/** Bucket 0-99 that decides which variant of `flagName` `userId` gets. */
-function getVariantBucket(flagName: string, userId: string): number {
+/**
+ * Bucket 0-99 that decides which variant of `flagName` `userId` gets.
+ *
+ * @internal Exported for the MCP tools, which report the bucket when they
+ * explain a variant; no entry point re-exports it.
+ */
+export function getVariantBucket(flagName: string, userId: string): number {
   return hash32(`${flagName}:variant:${userId}`) % 100
 }
 

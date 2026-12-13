@@ -48,6 +48,7 @@ The first argument is the flag's name, and a flag that does not exist reads as o
 - [Evaluating flags you fetched yourself](#evaluating-flags-you-fetched-yourself)
 - [Caching](#caching)
 - [Admin dashboard](#admin-dashboard)
+- [Use with the Payload MCP plugin](#use-with-the-payload-mcp-plugin)
 - [Reference](#reference)
 - [Limits and caveats](#limits-and-caveats)
 - [Troubleshooting](#troubleshooting)
@@ -63,6 +64,7 @@ The first argument is the flag's name, and a flag that does not exist reads as o
 | Node.js | ^22.23.5, ^24.22.3 or >=26.13.1 |
 | Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
 | Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](#limits-and-caveats). |
+| Optional peer dependencies | `@payloadcms/plugin-mcp` ^3.88.0 and `zod` ^3.25.0 or ^4.0.0, only for the [`/mcp` entry point](#use-with-the-payload-mcp-plugin) |
 | Environment variables | None |
 
 The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`. As the collection's list view it reads the visitor's request headers from Next.js. The plugin's `cache` option ([Caching](#caching)) uses the Next.js data cache.
@@ -437,6 +439,71 @@ The server reads the list as the logged-in user, under the collection's access r
 
 The dashboard lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.
 
+## Use with the Payload MCP plugin
+
+[`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp) turns a Payload app into an MCP server, so that an AI client such as Claude can work with its data. The entry point `@xtr-dev/payload-feature-flags/mcp` gives that plugin the flags collection with a description written for a model, and six tools: three that answer questions about flags and three that change one.
+
+It needs `@payloadcms/plugin-mcp` 3.88.0 or newer and `zod` (3.25 or newer, or 4). Both are optional peer dependencies: an app that does not import `/mcp` needs neither.
+
+```bash
+pnpm add @payloadcms/plugin-mcp zod
+```
+
+Install the release of `@payloadcms/plugin-mcp` with the same version number as your `payload`. Each release of it accepts exactly that Payload version.
+
+```typescript
+import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { payloadFeatureFlags } from '@xtr-dev/payload-feature-flags'
+import { featureFlagsMcp } from '@xtr-dev/payload-feature-flags/mcp'
+
+export default buildConfig({
+  plugins: [
+    payloadFeatureFlags(),
+    mcpPlugin(featureFlagsMcp()),
+  ],
+})
+```
+
+`featureFlagsMcp()` returns options for `mcpPlugin`: `collections` with the flags collection, and `mcp.tools`. To add your own options or the pieces of another plugin, merge them with `mergeMcp` from the same entry point:
+
+```typescript
+import { featureFlagsMcp, mergeMcp } from '@xtr-dev/payload-feature-flags/mcp'
+
+mcpPlugin(
+  mergeMcp(featureFlagsMcp(), {
+    collections: { posts: { enabled: { find: true } } },
+    mcp: { serverOptions: { serverInfo: { name: 'My app', version: '1.0.0' } } },
+  }),
+)
+```
+
+The MCP server is at `POST /api/mcp`. A client connects with an API key from the **MCP > API Keys** collection that the MCP plugin adds to the admin panel, sent as `Authorization: Bearer <key>`.
+
+| Tool | Changes data | What it does |
+| --- | --- | --- |
+| `featureFlags_list` | no | Lists flags with their state. Filters: `enabled`, `tag`, `hasRollout` (a percentage below 100), `hasVariants`. |
+| `featureFlags_evaluate` | no | For one flag and one user ID: `enabled`, `inRollout` and `variant`, the answers of `isFeatureEnabled`, `isUserInRollout` and `getUserVariant`. |
+| `featureFlags_explain` | no | The same answers with the reason for each: the flag is switched off, no user ID was given, the user's bucket is outside the percentage, the flag has no variants. |
+| `featureFlags_setEnabled` | yes | Switches one flag on or off. |
+| `featureFlags_setRollout` | yes | Sets the rollout percentage of one flag, 0 to 100. |
+| `featureFlags_setVariants` | yes | Replaces the variants of one flag. The weights may total at most 100. |
+
+The MCP plugin's own tools for the collection are offered next to these: `findFeatureFlags` and `updateFeatureFlags`. Creating and deleting flags over MCP is off unless you turn it on.
+
+**Access.** An API key acts as the user who owns it. Every tool reads and writes as that user, with the access rules, field-level access, validation and hooks of the flags collection, so a key can see and change what its owner can over the REST API and nothing else. A flag the owner may not read is answered like a flag that does not exist.
+
+**The checkboxes on a key.** Each API key has a checkbox per tool and per collection operation, and a tool that is not ticked is neither listed nor callable with that key. A new key starts with the six tools ticked, the three that change data included, and with the collection's **Find** and **Update** unticked. Untick the `featureFlagsSet...` boxes on a key that should only read.
+
+To leave tools out for every key, pass options:
+
+```typescript
+featureFlagsMcp({ readOnly: true })                  // nothing that changes a flag
+featureFlagsMcp({ tools: { setVariants: false } })   // without one tool
+featureFlagsMcp({ operations: { create: true } })    // also offer createFeatureFlags
+```
+
+[docs/mcp.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md) has every option, the arguments and output of each tool, the error codes and the limits.
+
 ## Reference
 
 ### Plugin options
@@ -492,6 +559,7 @@ The collection is a normal Payload collection, so the REST and GraphQL APIs and 
 | `@xtr-dev/payload-feature-flags` | `payloadFeatureFlags`, `isUserInRolloutBucket`, `selectVariantForUser`, `createNextCache` and `DEFAULT_CACHE_TAG` (both described in [docs/custom-cache.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md)), and the types |
 | `@xtr-dev/payload-feature-flags/rsc` | The [helpers](#reading-flags-on-the-server) |
 | `@xtr-dev/payload-feature-flags/client` | The [client hooks](#reading-flags-in-client-components), `withFeatureFlag`, `isUserInRolloutBucket`, `selectVariantForUser` |
+| `@xtr-dev/payload-feature-flags/mcp` | `featureFlagsMcp` and `mergeMcp`, for [`@payloadcms/plugin-mcp`](#use-with-the-payload-mcp-plugin). The only entry point that needs `zod` and the MCP plugin installed. |
 | `@xtr-dev/payload-feature-flags/views` | The dashboard components. Payload loads them through the import map. Your code does not import them. |
 
 ### Types

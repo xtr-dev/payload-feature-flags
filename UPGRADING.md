@@ -4,6 +4,11 @@ What to change in your app for each version with breaking changes, newest first.
 
 ## Unreleased
 
+A new entry point, `@xtr-dev/payload-feature-flags/mcp`, makes the flags usable through `@payloadcms/plugin-mcp`. It is an addition: nothing changes for an app that does not import it.
+
+- `@payloadcms/plugin-mcp` (`^3.88.0`) and `zod` (`^3.25.0 || ^4.0.0`) are optional peer dependencies. Install them only when you import `/mcp`. A package manager does not ask for them otherwise, and the other entry points do not load them.
+- The README section [Use with the Payload MCP plugin](https://github.com/xtr-dev/payload-feature-flags#use-with-the-payload-mcp-plugin) shows the configuration.
+
 Node.js 18 and 20 are no longer supported. `engines.node` was `^18.20.2 || >=20.9.0` and is now `^22.23.5 || ^24.22.3 || >=26.13.1`: Node.js 22 from 22.23.5, Node.js 24 from 24.22.3, or 26.13.1 and newer. It is the range Payload 3.94.2 declares, the version the plugin's tests run on. This affects you if your project runs on Node.js 18 or 20, or on an older release of 22 or 24 (`node --version` shows it).
 
 - What you see: on a Node.js outside the range, npm prints `npm warn EBADENGINE Unsupported engine` for the package and installs it anyway, and pnpm installs it without a message. With `engine-strict` set, both refuse to install: npm with `EBADENGINE`, pnpm with `ERR_PNPM_UNSUPPORTED_ENGINE`. No code was changed for this, so nothing new fails at run time.

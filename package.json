@@ -24,6 +24,11 @@
       "types": "./dist/exports/client.d.ts",
       "default": "./dist/exports/client.js"
     },
+    "./mcp": {
+      "import": "./dist/exports/mcp.js",
+      "types": "./dist/exports/mcp.d.ts",
+      "default": "./dist/exports/mcp.js"
+    },
     "./rsc": {
       "import": "./dist/exports/rsc.js",
       "types": "./dist/exports/rsc.d.ts",
@@ -64,6 +69,7 @@
     "@payloadcms/db-sqlite": "3.94.2",
     "@payloadcms/eslint-config": "3.9.0",
     "@payloadcms/next": "3.94.2",
+    "@payloadcms/plugin-mcp": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/ui": "3.94.2",
     "@swc/cli": "0.8.2",
@@ -86,14 +92,25 @@
     "typescript": "5.9.3",
     "vite": "^7.3.8",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^3.25.76"
   },
   "peerDependencies": {
     "@payloadcms/next": "^3.56.0",
+    "@payloadcms/plugin-mcp": "^3.88.0",
     "@payloadcms/ui": "^3.56.0",
     "next": ">=15.2.3",
     "payload": "^3.56.0",
-    "react": "^19.1.0"
+    "react": "^19.1.0",
+    "zod": "^3.25.0 || ^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@payloadcms/plugin-mcp": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
   },
   "engines": {
     "node": "^22.23.5 || ^24.22.3 || >=26.13.1",
