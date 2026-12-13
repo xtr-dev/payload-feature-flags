@@ -217,12 +217,14 @@ export default buildConfig({
         },
       },
     }),
-    // MCP server at POST /api/mcp. `featureFlagsMcp()` supplies the flags
-    // collection and the feature flag tools; `mergeMcp` adds the app's own
-    // options next to them, here read access to posts. Create an API key
-    // under MCP > API Keys in the admin panel to connect a client.
+    // MCP server at POST /api/mcp. `featureFlagsMcp` supplies the flags
+    // collection and the feature flag tools. The demo turns on everything a
+    // host has to ask for: the three write tools (`write`) and the
+    // collection's general update tool (`operations`). `mergeMcp` adds the
+    // app's own options next to them, here read access to posts. Create an
+    // API key under MCP > API Keys in the admin panel to connect a client.
     mcpPlugin(
-      mergeMcp(featureFlagsMcp(), {
+      mergeMcp(featureFlagsMcp({ operations: { update: true }, write: true }), {
         collections: {
           posts: { description: 'Blog posts of the demo app.', enabled: { find: true } },
         },

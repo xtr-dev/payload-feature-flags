@@ -34,3 +34,37 @@ jobs:
       # The demo app is the only place dev/ is type-checked and where Next.js
       # compiles the plugin source, so build it to keep the playground working.
       - run: pnpm dev:build
+
+  # The /mcp entry point is written against @payloadcms/plugin-mcp, and each
+  # release of that plugin accepts exactly one Payload version. The job above
+  # covers the version in package.json. This one runs the MCP suites on the
+  # oldest version the entry point supports (its peer range starts at 3.88.0,
+  # the first release that hands a tool the API key's owner as req.user) and
+  # on a recent one, each with every Payload package at that same version.
+  mcp-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        payload: ['3.88.0', '3.96.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Payload ${{ matrix.payload }}
+        env:
+          VERSION: ${{ matrix.payload }}
+        run: >-
+          pnpm add -D
+          "payload@$VERSION"
+          "@payloadcms/db-sqlite@$VERSION"
+          "@payloadcms/next@$VERSION"
+          "@payloadcms/richtext-lexical@$VERSION"
+          "@payloadcms/ui@$VERSION"
+          "@payloadcms/plugin-mcp@$VERSION"
+      - run: pnpm exec vitest run dev/mcp-tools.spec.ts dev/mcp-endpoint.spec.ts dev/mcp.test-d.ts

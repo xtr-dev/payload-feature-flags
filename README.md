@@ -441,7 +441,7 @@ The dashboard lists the flags in name order. The totals under the table count th
 
 ## Use with the Payload MCP plugin
 
-[`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp) turns a Payload app into an MCP server, so that an AI client such as Claude can work with its data. The entry point `@xtr-dev/payload-feature-flags/mcp` gives that plugin the flags collection with a description written for a model, and six tools: three that answer questions about flags and three that change one.
+[`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp) turns a Payload app into an MCP server, so that an AI client such as Claude can work with its data. The entry point `@xtr-dev/payload-feature-flags/mcp` gives that plugin the flags collection with a description written for a model, three tools that answer questions about flags, and, when you ask for them, three tools that change a flag.
 
 It needs `@payloadcms/plugin-mcp` 3.88.0 or newer and `zod` (3.25 or newer, or 4). Both are optional peer dependencies: an app that does not import `/mcp` needs neither.
 
@@ -479,28 +479,40 @@ mcpPlugin(
 
 The MCP server is at `POST /api/mcp`. A client connects with an API key from the **MCP > API Keys** collection that the MCP plugin adds to the admin panel, sent as `Authorization: Bearer <key>`.
 
-| Tool | Changes data | What it does |
-| --- | --- | --- |
-| `featureFlags_list` | no | Lists flags with their state. Filters: `enabled`, `tag`, `hasRollout` (a percentage below 100), `hasVariants`. |
-| `featureFlags_evaluate` | no | For one flag and one user ID: `enabled`, `inRollout` and `variant`, the answers of `isFeatureEnabled`, `isUserInRollout` and `getUserVariant`. |
-| `featureFlags_explain` | no | The same answers with the reason for each: the flag is switched off, no user ID was given, the user's bucket is outside the percentage, the flag has no variants. |
-| `featureFlags_setEnabled` | yes | Switches one flag on or off. |
-| `featureFlags_setRollout` | yes | Sets the rollout percentage of one flag, 0 to 100. |
-| `featureFlags_setVariants` | yes | Replaces the variants of one flag. The weights may total at most 100. |
+Without options, nothing can change a flag over MCP. You get these three tools and `findFeatureFlags`, the MCP plugin's own find tool for the collection:
 
-The MCP plugin's own tools for the collection are offered next to these: `findFeatureFlags` and `updateFeatureFlags`. Creating and deleting flags over MCP is off unless you turn it on.
+| Tool | What it does |
+| --- | --- |
+| `featureFlags_list` | Lists flags with their state. Filters: `enabled`, `tag`, `hasRollout` (a percentage below 100), `hasVariants`. |
+| `featureFlags_evaluate` | For one flag and one user ID: `enabled`, `inRollout` and `variant`, the answers of `isFeatureEnabled`, `isUserInRollout` and `getUserVariant`. |
+| `featureFlags_explain` | The same answers with the reason for each: the flag is switched off, no user ID was given, the user's bucket is outside the percentage, the flag has no variants. |
 
-**Access.** An API key acts as the user who owns it. Every tool reads and writes as that user, with the access rules, field-level access, validation and hooks of the flags collection, so a key can see and change what its owner can over the REST API and nothing else. A flag the owner may not read is answered like a flag that does not exist.
+### Write tools
 
-**The checkboxes on a key.** Each API key has a checkbox per tool and per collection operation, and a tool that is not ticked is neither listed nor callable with that key. A new key starts with the six tools ticked, the three that change data included, and with the collection's **Find** and **Update** unticked. Untick the `featureFlagsSet...` boxes on a key that should only read.
-
-To leave tools out for every key, pass options:
+`write` adds tools that change a flag. `true` adds all three, and a list adds the ones it names:
 
 ```typescript
-featureFlagsMcp({ readOnly: true })                  // nothing that changes a flag
-featureFlagsMcp({ tools: { setVariants: false } })   // without one tool
-featureFlagsMcp({ operations: { create: true } })    // also offer createFeatureFlags
+featureFlagsMcp({ write: true })
+featureFlagsMcp({ write: ['setEnabled', 'setRollout'] })
 ```
+
+| Tool | What it changes |
+| --- | --- |
+| `featureFlags_setEnabled` | Switches one flag on or off. |
+| `featureFlags_setRollout` | Sets the rollout percentage of one flag, 0 to 100. |
+| `featureFlags_setVariants` | Replaces the variants of one flag. The weights may total at most 100. |
+
+Before you turn them on: the MCP plugin ticks every custom tool on an API key by default. A write tool you add is available to every key created afterwards, and also to the keys that already exist, until someone unticks its box on that key. Open your keys after adding a write tool. Whether a call then succeeds is decided by the collection's `update` access for the key's owner.
+
+The MCP plugin's general tools for the collection, `updateFeatureFlags`, `createFeatureFlags` and `deleteFeatureFlags`, are off as well. `updateFeatureFlags` takes any field and also a query, and then changes every flag that the query matches in one call, so prefer the three tools above for a model. To offer a general tool anyway, name it: `featureFlagsMcp({ operations: { update: true } })`. Their boxes on a key start unticked.
+
+### Access and API keys
+
+An API key acts as the user who owns it. Every tool reads and writes as that user, with the access rules, field-level access, validation and hooks of the flags collection, so a key can see and change what its owner can over the REST API and nothing else. A flag the owner may not read is answered like a flag that does not exist.
+
+Each API key has a checkbox per tool and per collection operation. A tool that is not ticked is neither listed nor callable with that key. The boxes of the `featureFlags_...` tools start ticked, on new keys and on existing ones, and the boxes of the collection's operations (**Find**, **Update**) start unticked.
+
+To leave a read tool out for every key, pass `featureFlagsMcp({ tools: { explain: false } })`.
 
 [docs/mcp.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md) has every option, the arguments and output of each tool, the error codes and the limits.
 

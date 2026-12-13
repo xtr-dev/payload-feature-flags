@@ -11,9 +11,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { devUser, testUsers } from './helpers/credentials.js'
 
 // End to end through the demo app: dev/payload.config.ts adds
-// @payloadcms/plugin-mcp with `featureFlagsMcp()`, and this suite talks
-// JSON-RPC to its `POST /api/mcp` route the way an MCP client does, with API
-// keys made through the REST API as a logged-in user would make them.
+// @payloadcms/plugin-mcp with the pieces of `featureFlagsMcp`, write tools
+// and the collection's update tool included, and this suite talks JSON-RPC
+// to its `POST /api/mcp` route the way an MCP client does, with API keys
+// made through the REST API as a logged-in user would make them.
 //
 // The demo app lets every logged-in user read flags and only users with the
 // role `admin` update them, so the editor's key can evaluate and cannot write.

@@ -27,15 +27,22 @@ import {
 export type McpTool = NonNullable<NonNullable<MCPPluginConfig['mcp']>['tools']>[number]
 
 /**
- * The tools by the key a host uses to switch one off
- * (`featureFlagsMcp({ tools: { setVariants: false } })`). The MCP name of a
- * tool is this key behind `featureFlags_`.
+ * The tools that only read, by the key a host uses to switch one off
+ * (`featureFlagsMcp({ tools: { explain: false } })`). The MCP name of a tool
+ * is its key behind `featureFlags_`.
  */
-export const TOOL_KEYS = ['list', 'evaluate', 'explain', 'setEnabled', 'setRollout', 'setVariants'] as const
-export type FeatureFlagsMcpToolKey = (typeof TOOL_KEYS)[number]
+export const READ_TOOL_KEYS = ['list', 'evaluate', 'explain'] as const
+export type FeatureFlagsMcpReadTool = (typeof READ_TOOL_KEYS)[number]
 
-/** The tools that change a flag; `readOnly` leaves them out. */
-export const WRITE_TOOL_KEYS: readonly FeatureFlagsMcpToolKey[] = ['setEnabled', 'setRollout', 'setVariants']
+/**
+ * The tools that change a flag, by the key a host uses to ask for one
+ * (`featureFlagsMcp({ write: ['setEnabled'] })`). None is offered unless the
+ * host asks.
+ */
+export const WRITE_TOOL_KEYS = ['setEnabled', 'setRollout', 'setVariants'] as const
+export type FeatureFlagsMcpWriteTool = (typeof WRITE_TOOL_KEYS)[number]
+
+type ToolKey = FeatureFlagsMcpReadTool | FeatureFlagsMcpWriteTool
 
 /**
  * Prefix of every tool name. The MCP plugin keeps all custom tools of an app
@@ -122,7 +129,7 @@ const changeFlag = async (
  * Builds the tools for one flags collection. All of them act as the user who
  * owns the API key (see `findFlags` and `changeFlag`).
  */
-export const createTools = (collectionSlug: string): Record<FeatureFlagsMcpToolKey, McpTool> => ({
+export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> => ({
   evaluate: {
     name: `${TOOL_PREFIX}evaluate`,
     description:

@@ -4,4 +4,4 @@
 export { featureFlagsMcp } from '../mcp/featureFlagsMcp.js'
 export type { FeatureFlagsMcpOptions, FeatureFlagsMcpParts } from '../mcp/featureFlagsMcp.js'
 export { mergeMcp } from '../mcp/mergeMcp.js'
-export type { FeatureFlagsMcpToolKey } from '../mcp/tools.js'
+export type { FeatureFlagsMcpReadTool, FeatureFlagsMcpWriteTool } from '../mcp/tools.js'

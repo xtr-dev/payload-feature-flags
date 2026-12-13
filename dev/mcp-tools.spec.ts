@@ -40,7 +40,7 @@ let payload: Payload
 let cleanup: () => void
 const users = {} as Record<'admin' | 'leadA' | 'leadB' | 'memberA', TestUser>
 
-const { mcp } = featureFlagsMcp()
+const { mcp } = featureFlagsMcp({ write: true })
 type ToolName = 'evaluate' | 'explain' | 'list' | 'setEnabled' | 'setRollout' | 'setVariants'
 
 /** Calls a tool as the given user and returns the parsed JSON of its text block. */
@@ -479,51 +479,57 @@ describe('requests without a user', () => {
 
 describe('featureFlagsMcp options', () => {
   const toolNames = (parts: ReturnType<typeof featureFlagsMcp>) => parts.mcp.tools.map(({ name }) => name)
+  const READ = ['featureFlags_list', 'featureFlags_evaluate', 'featureFlags_explain']
 
-  test('defaults: find and update on the collection, all six tools', () => {
+  test('defaults: nothing that can change a flag', () => {
     const parts = featureFlagsMcp()
     expect(parts.collections).toEqual({
-      'feature-flags': { description: expect.stringContaining('featureFlags_setEnabled'), enabled: { find: true, update: true } },
+      'feature-flags': { description: expect.stringContaining('featureFlags_explain'), enabled: { find: true } },
     })
-    expect(toolNames(parts)).toEqual([
-      'featureFlags_list',
-      'featureFlags_evaluate',
-      'featureFlags_explain',
-      'featureFlags_setEnabled',
-      'featureFlags_setRollout',
-      'featureFlags_setVariants',
-    ])
+    expect(toolNames(parts)).toEqual(READ)
+    const { description } = (parts.collections as Record<string, { description: string }>)['feature-flags']
+    expect(description).not.toContain('featureFlags_set')
   })
 
-  test('readOnly leaves out everything that writes and stops describing it', () => {
-    const parts = featureFlagsMcp({ operations: { create: true, delete: true }, readOnly: true })
-    const collection = (parts.collections as Record<string, { description: string; enabled: unknown }>)['feature-flags']
-    expect(collection.enabled).toEqual({ create: false, delete: false, find: true, update: false })
-    expect(collection.description).not.toContain('featureFlags_set')
-    expect(toolNames(parts)).toEqual(['featureFlags_list', 'featureFlags_evaluate', 'featureFlags_explain'])
+  test('write adds all three write tools, or the ones it names', () => {
+    const all = featureFlagsMcp({ write: true })
+    expect(toolNames(all)).toEqual([...READ, 'featureFlags_setEnabled', 'featureFlags_setRollout', 'featureFlags_setVariants'])
+    // The collection's general update tool is a separate decision.
+    expect(all.collections).toEqual({ 'feature-flags': { description: expect.stringContaining('featureFlags_setVariants'), enabled: { find: true } } })
+
+    const some = featureFlagsMcp({ write: ['setRollout', 'setEnabled'] })
+    expect(toolNames(some)).toEqual([...READ, 'featureFlags_setEnabled', 'featureFlags_setRollout'])
+    const { description } = (some.collections as Record<string, { description: string }>)['feature-flags']
+    expect(description).toContain('featureFlags_setRollout')
+    expect(description).not.toContain('featureFlags_setVariants')
+
+    expect(toolNames(featureFlagsMcp({ write: [] }))).toEqual(READ)
+    expect(toolNames(featureFlagsMcp({ write: false }))).toEqual(READ)
   })
 
-  test('tools and operations can be switched off one by one or all together', () => {
-    expect(toolNames(featureFlagsMcp({ tools: { explain: false, setVariants: false } }))).toEqual([
-      'featureFlags_list',
-      'featureFlags_evaluate',
-      'featureFlags_setEnabled',
-      'featureFlags_setRollout',
-    ])
+  test('read tools can be switched off one by one or all together', () => {
+    expect(toolNames(featureFlagsMcp({ tools: { explain: false } }))).toEqual(['featureFlags_list', 'featureFlags_evaluate'])
     expect(featureFlagsMcp({ tools: false }).mcp.tools).toEqual([])
+    expect(toolNames(featureFlagsMcp({ tools: false, write: ['setEnabled'] }))).toEqual(['featureFlags_setEnabled'])
+  })
+
+  test('the general collection operations are offered only when named', () => {
     expect(featureFlagsMcp({ operations: false }).collections).toEqual({})
-    expect(featureFlagsMcp({ operations: { create: true, update: false } }).collections).toEqual({
-      'feature-flags': { description: expect.any(String), enabled: { create: true, find: true, update: false } },
+    expect(featureFlagsMcp({ operations: { create: true, update: true } }).collections).toEqual({
+      'feature-flags': { description: expect.any(String), enabled: { create: true, find: true, update: true } },
+    })
+    expect(featureFlagsMcp({ operations: { find: false, update: true } }).collections).toEqual({
+      'feature-flags': { description: expect.any(String), enabled: { find: false, update: true } },
     })
   })
 
   test('collectionSlug and description are passed on', () => {
     const parts = featureFlagsMcp({ collectionSlug: 'toggles', description: 'Our toggles.' })
-    expect(parts.collections).toEqual({ toggles: { description: 'Our toggles.', enabled: { find: true, update: true } } })
+    expect(parts.collections).toEqual({ toggles: { description: 'Our toggles.', enabled: { find: true } } })
   })
 
   test('a slug that is not a collection of the app is reported by the tool', async () => {
-    const req = (await createLocalReq({ user: users.admin as never }, payload))
+    const req = await createLocalReq({ user: users.admin as never }, payload)
     const result = await featureFlagsMcp({ collectionSlug: 'toggles' }).mcp.tools[0].handler({}, req, {})
     expect(JSON.parse(result.content[0].text)).toMatchObject({ error: 'not_configured' })
   })

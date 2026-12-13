@@ -16,21 +16,25 @@ The MCP plugin has no stable way for another plugin to add tools to it, which is
 featureFlagsMcp({
   collectionSlug: 'feature-flags',
   description: undefined,
-  operations: { find: true, update: true },
-  readOnly: false,
+  operations: { find: true },
   tools: undefined,
+  write: false,
 })
 ```
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | `collectionSlug` | `'feature-flags'` | Slug of the flags collection. Set it when you changed `collectionOverrides.slug` in `payloadFeatureFlags`. A slug that is not a collection of the app makes every tool answer with the error `not_configured`. |
-| `description` | written by the plugin | The text a model reads on `findFeatureFlags` and the collection's other tools. The MCP plugin shows one description on all of them. The default explains what a flag, a rollout and a variant are and points to the tools below. |
-| `operations` | `{ find: true, update: true }` | Which of the MCP plugin's collection tools to offer: `find`, `update`, `create`, `delete`. What you pass is merged over the default. `false` leaves the collection out. |
-| `tools` | all six | `{ setVariants: false }` leaves one tool out, by its name without the `featureFlags_` prefix. `false` leaves all of them out. |
-| `readOnly` | `false` | Leaves out the three tools that change a flag and the collection's `update`, `create` and `delete`, whatever `operations` and `tools` say. |
+| `description` | written by the plugin | The text a model reads on `findFeatureFlags` and the collection's other tools. The MCP plugin shows one description on all of them. The default explains what a flag, a rollout and a variant are and points to the tools that are offered. |
+| `write` | `false` | Adds tools that change a flag. `true` adds `setEnabled`, `setRollout` and `setVariants`. A list adds the ones it names: `['setEnabled', 'setRollout']`. |
+| `tools` | all three read tools | `{ explain: false }` leaves one read tool out (`list`, `evaluate`, `explain`). `false` leaves all three out. |
+| `operations` | `{ find: true }` | Which of the MCP plugin's own collection tools to offer: `find`, `update`, `create`, `delete`. What you pass is merged over the default, so `{ update: true }` offers find and update. `false` leaves the collection out. |
 
-A tool or operation you leave out has no checkbox on the API keys.
+A tool or operation that is not offered has no checkbox on the API keys.
+
+With the defaults nothing can change a flag over MCP. Each thing that can is asked for by name: a write tool through `write`, a general collection tool through `operations`. The two are independent. `write: true` does not offer `updateFeatureFlags`.
+
+`updateFeatureFlags` is off by default for a reason of its own. It accepts every field of the collection and a `where` query, and with a query it updates all matching flags in one call. A model that means to switch one flag off can switch many. The write tools take one flag name and change one field.
 
 ## Combining with other options
 
@@ -65,9 +69,12 @@ By default every logged-in user may read flags and only users of the admin colle
 
 The MCP plugin stores, per API key, a checkbox for each collection operation and each tool. It registers only the ticked ones for a request with that key, so an unticked tool is missing from `tools/list` and a call to it fails with `Tool featureFlags_setEnabled not found`.
 
-- On a new key the six tools are ticked, including the three that change data. That is the MCP plugin's default for every custom tool. The collection's **Find** and **Update** start unticked.
-- After you add `featureFlagsMcp()` to an app that already has keys, open those keys and check the new boxes.
+- The box of every `featureFlags_...` tool starts ticked. That is the MCP plugin's default for all custom tools, and it holds for the write tools as well.
+- It also holds for keys that existed before you added the tools. In a test on SQLite, Postgres and MongoDB, a key created before `featureFlagsMcp({ write: true })` was added to the config listed all six tools after the restart, without anyone editing the key. The SQL databases were updated by Payload's development schema push. A migration was not tested.
+- The boxes of the collection's operations (**Find**, **Update**, ...) start unticked, on new and on existing keys.
 - A key with nothing ticked gets `Method not found` for `tools/list`, not an empty list.
+
+So after you turn on a write tool, open the existing keys and untick it where it does not belong.
 
 The checkbox and the access rules both have to allow a call. A key of an admin with `featureFlagsSetEnabled` unticked cannot switch a flag, and a key of a user without `update` access cannot either, whatever is ticked.
 
@@ -107,6 +114,8 @@ Same arguments. The output adds `why`, one sentence per answer, and `flag`, the 
 
 ### `featureFlags_setEnabled`, `featureFlags_setRollout`, `featureFlags_setVariants`
 
+Offered only with the `write` option.
+
 | Tool | Arguments |
 | --- | --- |
 | `featureFlags_setEnabled` | `name`, `enabled` (boolean) |
@@ -123,8 +132,6 @@ Each changes one field of one flag and returns the flag after the change with th
 - `featureFlags_setRollout` does not switch a flag on, and has no way to empty the percentage. 100 has the same effect as empty.
 - `featureFlags_setVariants` replaces the whole list. A variant that keeps its name keeps its stored `metadata`, and an empty list removes all variants. Weights that total more than 100 are refused with the collection's own message, also for a flag that is switched off.
 - With `enableRollouts: false` or `enableVariants: false` the matching tool answers with the error `unsupported`.
-
-The three exist next to `updateFeatureFlags` because that tool takes any field and also a `where` query that updates every matching flag in one call. A tool that changes one named field of one named flag leaves a model less room for an expensive mistake, and you can give a key the narrow tools without the general one.
 
 ### Error codes
 
@@ -146,4 +153,4 @@ Arguments that do not fit a tool's schema never reach the tool: the MCP server a
 - The entry point adds no MCP prompts or resources. A resource with all flags would repeat `featureFlags_list` and add one more checkbox to every key.
 - The tools do not detect field-level `read` access on the `name` or `weight` of a single variant.
 - The descriptions and messages are in English only.
-- `@payloadcms/plugin-mcp` marks parts of its API as experimental. `dev/mcp.test-d.ts` and `dev/mcp-endpoint.spec.ts` in this repository run against the version in `package.json` (3.94.2 at the time of writing). The entry point was not run against other versions of the MCP plugin.
+- `@payloadcms/plugin-mcp` marks parts of its API as experimental. CI runs the MCP test suites of this repository against the oldest supported release, 3.88.0, and against 3.96.0, each with the Payload release of the same number, next to the version in `package.json`. Releases in between and after are not tested one by one.

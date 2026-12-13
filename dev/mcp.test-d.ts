@@ -26,7 +26,7 @@ describe('featureFlagsMcp', () => {
   })
 
   test('can be spread next to options of the host', () => {
-    const parts = featureFlagsMcp({ readOnly: true, tools: { explain: false } })
+    const parts = featureFlagsMcp({ tools: { explain: false }, write: ['setEnabled', 'setRollout'] })
     const options: McpPluginOptions = {
       ...parts,
       mcp: { ...parts.mcp, serverOptions: { instructions: 'Demo app.' } },
@@ -35,9 +35,20 @@ describe('featureFlagsMcp', () => {
     expectTypeOf(options).toExtend<MCPPluginConfig>()
   })
 
-  test('refuses an unknown tool key', () => {
-    // @ts-expect-error -- `remove` is not one of the six tools
+  test('refuses a tool name that does not exist, and a write tool among the read tools', () => {
+    // @ts-expect-error -- `remove` is not a tool
     featureFlagsMcp({ tools: { remove: false } })
+    // @ts-expect-error -- write tools are asked for with `write`, not switched with `tools`
+    featureFlagsMcp({ tools: { setEnabled: true } })
+    // @ts-expect-error -- `list` is a read tool
+    featureFlagsMcp({ write: ['list'] })
+    // @ts-expect-error -- `setEverything` is not a tool
+    featureFlagsMcp({ write: ['setEverything'] })
+  })
+
+  test('accepts a list of write tools kept in a const', () => {
+    const write = ['setEnabled'] as const
+    featureFlagsMcp({ write })
   })
 })
 
