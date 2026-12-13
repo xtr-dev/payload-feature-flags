@@ -13,7 +13,7 @@
 
 Feature flags for Payload CMS v3, stored in a collection in your own database and edited in the admin panel. It is for Payload apps that want on/off switches, percentage rollouts and weighted variants without an external flag service.
 
-<p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flags-overview.png" width="820" alt="The plugin's dashboard in the Payload admin panel: a table of six flags with their status, description, enabled checkbox, rollout percentage, variant count and tags, and totals underneath."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flags-overview.png" width="820" alt="The plugin's dashboard in the Payload admin panel, under the panel's header with the breadcrumb Feature Flags Overview: a table of six flags with their status, description, enabled checkbox, rollout percentage, variant count and tags, and totals underneath."></p>
 
 A flag has an on/off state, an optional rollout percentage, which is the share of users who get the flag, and optional variants. A variant is a named alternative with a weight, such as `two-step` and `one-page` for a checkout. The plugin assigns users to rollouts and variants by hashing the flag name and a user ID you pass, so the same user always gets the same result. You read flags with server functions, or with React hooks in client components, and the plugin adds a dashboard page to the admin panel.
 
@@ -59,13 +59,13 @@ The first argument is the flag's name, and a flag that does not exist reads as o
 
 | | |
 | --- | --- |
-| Peer dependencies | `payload` and `@payloadcms/ui` ^3.56.0, `react` ^19.1.0 |
+| Peer dependencies | `payload`, `@payloadcms/next` and `@payloadcms/ui` ^3.56.0, `react` ^19.1.0 |
 | Node.js | ^18.20.2 or >=20.9.0 |
 | Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
 | Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](#limits-and-caveats). |
 | Environment variables | None |
 
-The plugin does not depend on Next.js directly. The dashboard is part of Payload's admin panel, which needs Next.js, and the plugin's `cache` option ([Caching](#caching)) uses the Next.js data cache.
+The plugin does not depend on Next.js directly. The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`, and the plugin's `cache` option ([Caching](#caching)) uses the Next.js data cache.
 
 ## Quick start
 
@@ -423,12 +423,12 @@ Only the helpers use the cache. The public endpoint, the client hooks and the da
 
 The dashboard is the plugin's own admin page. It shows the flags in one table with search (name, description, tags), sorting, and inline editing of `enabled` and `rolloutPercentage`. Each name links to Payload's edit form for that flag. It is available in two places:
 
-- At `/admin/feature-flags-overview`, next to Payload's standard list view. The admin navigation has no link to this page, so open the URL directly or link to it yourself. The path follows Payload's `routes.admin` setting and does not change with the collection slug.
+- At `/admin/feature-flags-overview`, next to Payload's standard list view. The page sits inside the admin panel like Payload's own pages, with the navigation, the header and a breadcrumb, and with a custom `Nav`, `header` or `actions` component if your config sets one. The admin navigation has no link to this page, so open the URL directly or link to it yourself. The path follows Payload's `routes.admin` setting and does not change with the collection slug.
 - As the collection's list view, replacing the standard one, when you set `enableCustomListView: true`. The **Feature Flags** link in the admin navigation then opens the dashboard. The table has no button for creating a flag. Create flags at `/admin/collections/feature-flags/create`.
 
 Ticking or unticking **Enabled** saves at once. A number typed into **Rollout %** is saved when you press Enter or leave the field, and Escape puts the stored number back. The field takes a whole number from 0 to 100. Any other text, such as 150 or 12.5, is not saved: the flag keeps its percentage and a message under the field says so. An emptied field is not saved either and shows the stored number again. A flag without a percentage shows 100, which has the same effect. If a save fails, the dashboard shows the error and the field goes back to the stored number.
 
-The dashboard needs a logged-in user with `read` access to the collection, and editing needs `update` access. It lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.
+The dashboard needs a logged-in user with `read` access to the collection, and editing needs `update` access. Payload does not redirect a logged-out visitor of `/admin/feature-flags-overview` to the login, so that visitor gets a notice with a link to the login page, without the navigation. It lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.
 
 ## Reference
 
