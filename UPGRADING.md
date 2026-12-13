@@ -2,7 +2,7 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
-## Unreleased
+## To 0.7.0
 
 An empty user ID means that there is no user. Upgrade your code if it can call `isUserInRollout`, `getUserVariant`, `useRolloutCheck`, `useVariantSelection`, `isUserInRolloutBucket` or `selectVariantForUser` with `''`, `null` or `undefined` as the user ID, for example `user?.id ?? ''` for a visitor who is not logged in. Calls that always pass a non-empty ID give the same results as before.
 
