@@ -421,7 +421,9 @@ const FeatureFlagsClientComponent = ({
   return (
     <div style={{
       maxWidth: '100%',
-      padding: '2rem'
+      // The side padding is the admin panel's own gutter, so the page lines up
+      // with the header and breadcrumb above it at every screen width.
+      padding: '2rem var(--gutter-h, 2rem)'
     }}>
       {/* Header */}
       <div style={{ marginBottom: '2rem' }}>

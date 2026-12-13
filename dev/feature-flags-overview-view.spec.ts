@@ -13,6 +13,15 @@ vi.mock('../src/views/FeatureFlagsClient.js', () => ({
   }),
 }))
 
+// The root view wraps its content in Payload's admin templates. Both packages
+// import CSS that vitest cannot load, and the tests only need to tell the
+// templates apart and read the props they are given.
+const DefaultTemplate = () => null
+const MinimalTemplate = () => null
+const SetStepNav = () => null
+vi.mock('@payloadcms/next/templates', () => ({ DefaultTemplate, MinimalTemplate }))
+vi.mock('@payloadcms/ui', () => ({ SetStepNav }))
+
 const { default: FeatureFlagsOverviewView } = await import('../src/views/FeatureFlagsOverviewView.js')
 const { default: FeatureFlagsView } = await import('../src/views/FeatureFlagsView.js')
 
@@ -21,6 +30,7 @@ const mockPayload = {
 }
 
 const makeProps = (overrides: {
+  canAccessAdmin?: boolean
   read?: boolean
   update?: boolean
   user?: unknown
@@ -28,15 +38,30 @@ const makeProps = (overrides: {
   ({
     collectionSlug: 'feature-flags',
     initPageResult: {
+      locale: { code: 'en' },
       permissions: {
+        canAccessAdmin: overrides.canAccessAdmin ?? true,
         collections: {
           'feature-flags': { read: overrides.read ?? true, update: overrides.update ?? false },
         },
       },
-      req: { user: 'user' in overrides ? overrides.user : { id: 'admin-1' } },
+      req: { i18n: { language: 'en' }, user: 'user' in overrides ? overrides.user : { id: 'admin-1' } },
+      visibleEntities: { collections: ['feature-flags', 'users'], globals: ['settings'] },
     },
+    params: { segments: ['feature-flags-overview'] },
     payload: mockPayload,
+    searchParams: { page: '2' },
+    viewActions: ['/components/HostAction'],
   }) as unknown as { collectionSlug: string } & AdminViewServerProps
+
+/**
+ * What the root view rendered inside its template: the dashboard, or one of
+ * the notices. In the admin template it follows the breadcrumb setter.
+ */
+const contentOf = (element: any): any => {
+  const children = element.props.children
+  return Array.isArray(children) ? children[children.length - 1] : children
+}
 
 const makeListProps = (overrides: {
   read?: boolean
@@ -61,30 +86,85 @@ const makeListProps = (overrides: {
 // admin hitting /admin/feature-flags-overview always saw "Authentication Required".
 describe('FeatureFlagsOverviewView (root admin view props)', () => {
   test('renders the dashboard for a logged-in user with read access', async () => {
-    const element: any = await FeatureFlagsOverviewView(makeProps({}))
+    const element: any = contentOf(await FeatureFlagsOverviewView(makeProps({})))
 
     expect(typeof element.type).toBe('function')
     expect(element.props.collectionSlug).toBe('feature-flags')
   })
 
   test('does not show Authentication Required for a logged-in user', async () => {
-    const element: any = await FeatureFlagsOverviewView(makeProps({}))
+    const element: any = contentOf(await FeatureFlagsOverviewView(makeProps({})))
 
     expect(element.type).not.toBe('div')
   })
 
   test('shows Authentication Required only when initPageResult carries no user', async () => {
-    const element: any = await FeatureFlagsOverviewView(makeProps({ user: null }))
+    const element: any = contentOf(await FeatureFlagsOverviewView(makeProps({ user: null })))
 
     expect(element.type).toBe('div')
     expect(JSON.stringify(element)).toContain('Authentication Required')
   })
 
   test('shows Access Denied for a logged-in user without read permission', async () => {
-    const element: any = await FeatureFlagsOverviewView(makeProps({ read: false }))
+    const element: any = contentOf(await FeatureFlagsOverviewView(makeProps({ read: false })))
 
     expect(element.type).toBe('div')
     expect(JSON.stringify(element)).toContain('Access Denied')
+  })
+})
+
+// Payload renders a custom root view with nothing around it. Without a
+// template of its own the dashboard was a bare table: no navigation, no
+// header or breadcrumb, and none of what a host adds to the admin template.
+describe('FeatureFlagsOverviewView (admin template around the root view)', () => {
+  test('renders the dashboard inside the admin template, with what the template needs from the page', async () => {
+    const props = makeProps({})
+    const element: any = await FeatureFlagsOverviewView(props)
+
+    expect(element.type).toBe(DefaultTemplate)
+    expect(element.props).toMatchObject({
+      i18n: props.initPageResult.req.i18n,
+      locale: props.initPageResult.locale,
+      params: props.params,
+      payload: props.payload,
+      permissions: props.initPageResult.permissions,
+      req: props.initPageResult.req,
+      searchParams: props.searchParams,
+      user: props.initPageResult.req.user,
+      // The host's header actions (admin.components.actions) arrive here.
+      viewActions: props.viewActions,
+      visibleEntities: { collections: ['feature-flags', 'users'], globals: ['settings'] },
+    })
+    expect(contentOf(element).props.collectionSlug).toBe('feature-flags')
+  })
+
+  test('sets a breadcrumb for the page', async () => {
+    const element: any = await FeatureFlagsOverviewView(makeProps({}))
+    const [stepNav] = element.props.children
+
+    expect(stepNav.type).toBe(SetStepNav)
+    expect(stepNav.props.nav).toEqual([{ label: 'Feature Flags Overview' }])
+  })
+
+  test('keeps the admin template for a panel user without read access to the flags', async () => {
+    const element: any = await FeatureFlagsOverviewView(makeProps({ read: false }))
+
+    expect(element.type).toBe(DefaultTemplate)
+    expect(JSON.stringify(contentOf(element))).toContain('Access Denied')
+  })
+
+  test('shows a logged-out visitor the login notice without the panel navigation', async () => {
+    const element: any = await FeatureFlagsOverviewView(makeProps({ user: null }))
+
+    expect(element.type).toBe(MinimalTemplate)
+    expect(JSON.stringify(contentOf(element))).toContain('Authentication Required')
+  })
+
+  test('shows a user who may not enter the admin panel the notice without the panel navigation', async () => {
+    const element: any = await FeatureFlagsOverviewView(makeProps({ canAccessAdmin: false, read: false }))
+
+    expect(element.type).toBe(MinimalTemplate)
+    expect(JSON.stringify(contentOf(element))).toContain('Access Denied')
   })
 })
 
@@ -140,7 +220,7 @@ describe('FeatureFlagsView (collection list view props)', () => {
 describe('root admin view props as Payload 3.94 builds them', () => {
   const payload394RootProps = {
     initPageResult: {
-      permissions: { collections: { 'feature-flags': { read: true, update: true } } },
+      permissions: { canAccessAdmin: true, collections: { 'feature-flags': { read: true, update: true } } },
       req: { user: { id: 'admin-1' } },
     },
     payload: mockPayload,
@@ -148,10 +228,12 @@ describe('root admin view props as Payload 3.94 builds them', () => {
   }
 
   test('FeatureFlagsOverviewView renders the dashboard with the slug from serverProps', async () => {
-    const element: any = await FeatureFlagsOverviewView({
-      ...payload394RootProps,
-      collectionSlug: 'feature-flags',
-    } as unknown as { collectionSlug: string } & AdminViewServerProps)
+    const element: any = contentOf(
+      await FeatureFlagsOverviewView({
+        ...payload394RootProps,
+        collectionSlug: 'feature-flags',
+      } as unknown as { collectionSlug: string } & AdminViewServerProps),
+    )
 
     expect(typeof element.type).toBe('function')
     expect(element.props.collectionSlug).toBe('feature-flags')

@@ -24,7 +24,7 @@ Entry points (package.json `exports`), all built from `src/`:
 - `.` (`src/index.ts`): `payloadFeatureFlags(options)`, option types, `createNextCache`, `DEFAULT_CACHE_TAG`, `isUserInRolloutBucket`, `selectVariantForUser`, the `FeatureFlag` / `FeatureFlagDocument` types, public endpoint types.
 - `./rsc` (`src/exports/rsc.ts` → `src/hooks/server.ts`): `getFeatureFlag`, `isFeatureEnabled`, `getAllFeatureFlags`, `isUserInRollout`, `getUserVariant`, `getFeatureFlagsByTag`. Wrapped in React `cache()`; use the cross-request cache when configured.
 - `./client` (`src/exports/client.ts` → `src/hooks/client.ts`): React hooks and `withFeatureFlag`, plus the bucketing helpers.
-- `./views` (`src/exports/views.ts`): `FeatureFlagsView` (collection list view, `enableCustomListView`) and `FeatureFlagsOverviewView` (root view at `/admin/feature-flags-overview`). Both render `src/views/renderFeatureFlagsOverview.tsx`; they get different props (`ListViewServerProps` vs `AdminViewServerProps` + `serverProps.collectionSlug`).
+- `./views` (`src/exports/views.ts`): `FeatureFlagsView` (collection list view, `enableCustomListView`) and `FeatureFlagsOverviewView` (root view at `/admin/feature-flags-overview`). Both render `src/views/renderFeatureFlagsOverview.tsx`; they get different props (`ListViewServerProps` vs `AdminViewServerProps` + `serverProps.collectionSlug`). Payload puts a list view inside its admin template and a root view inside nothing, so `FeatureFlagsOverviewView` wraps its content in `DefaultTemplate` from `@payloadcms/next/templates` itself (`MinimalTemplate` for a visitor who is logged out or may not enter the panel).
 
 Other modules:
 
