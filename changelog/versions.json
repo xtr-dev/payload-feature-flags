@@ -3,6 +3,74 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.7.0",
+      "date": "2026-12-13",
+      "commit": "94c7873",
+      "breaking": true,
+      "groups": {
+        "breaking": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "treat an empty user ID as no user in the helpers, hooks and bucketing functions (#108)",
+            "commit": "aa5168c",
+            "hash": "aa5168c3a1d48fdfaf1a55f0fd6c6ba3e41ecc68",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "treat an empty user ID as no user in the helpers, hooks and bucketing functions (#108)",
+            "commit": "aa5168c",
+            "hash": "aa5168c3a1d48fdfaf1a55f0fd6c6ba3e41ecc68",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name the 0.7.0 section in the upgrade guide (#109)",
+            "commit": "94c7873",
+            "hash": "94c7873eb4df3102866f2c53dc80943f29a3bcfe",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "ci",
+            "scope": null,
+            "description": "leave Payload version updates out of Dependabot (#102)",
+            "commit": "b7d7301",
+            "hash": "b7d7301ee9e9c127dc8b660e44aba8a6a1e175a4",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "chore",
+            "scope": "deps",
+            "description": "clear the open Dependabot alerts (development-only) (#100)",
+            "commit": "aac14a5",
+            "hash": "aac14a50cb6c76d5c6c4dd91c5f1949dcafedf17",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "ci",
+            "scope": null,
+            "description": "limit the PR workflow's token, skip the review when its secret is absent, add Dependabot configuration (#98)",
+            "commit": "a2c8f38",
+            "hash": "a2c8f387150c512553be16052a48078f2d0bc535",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.6.0",
       "date": "2026-12-13",
       "commit": "31337fd",
@@ -573,72 +641,6 @@
             "description": "add @eslint/js so pnpm lint runs (#56)",
             "commit": "bc18625",
             "hash": "bc1862515f7983e7b66ce380d032a9560bd52d52",
-            "breaking": false,
-            "notes": []
-          }
-        ]
-      }
-    },
-    {
-      "version": "0.1.0",
-      "date": "2026-11-25",
-      "commit": "b15670d",
-      "breaking": false,
-      "groups": {
-        "fixes": [
-          {
-            "type": "fix",
-            "scope": null,
-            "description": "align React peer dependency floor",
-            "commit": "7ff2cd9",
-            "hash": "7ff2cd92f99bbbae9a467f23e31255dd1ff19e14",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "fix",
-            "scope": null,
-            "description": "declare runtime peer dependencies",
-            "commit": "01dfa5f",
-            "hash": "01dfa5f5d4a18e187158ff9765846fd3ffd097ab",
-            "breaking": false,
-            "notes": []
-          }
-        ],
-        "other": [
-          {
-            "type": "chore",
-            "scope": "package",
-            "description": "declare the repository for npm trusted publishing (#53)",
-            "commit": "b15670d",
-            "hash": "b15670df2399699154d8db9d73cd1e11c3b9ad25",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "test",
-            "scope": null,
-            "description": "make pnpm test run the Vitest suite instead of exit 0 (#23)",
-            "commit": "86fe535",
-            "hash": "86fe535529058464865de58c63c9638c80298675",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "ci",
-            "scope": null,
-            "description": "release through the shared workflow with xtr-dev/changelog (#51)",
-            "commit": "251e2cf",
-            "hash": "251e2cfe06de475d79c9b9800ebca100e37d8522",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "ci",
-            "scope": null,
-            "description": "check the version only when a PR releases (#44)",
-            "commit": "1b4b729",
-            "hash": "1b4b7296bdfa42404e3ba6350533cd580d00ada5",
             "breaking": false,
             "notes": []
           }

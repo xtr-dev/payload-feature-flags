@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.6.0...v0.7.0) - 2026-12-13
+
+### Breaking
+- treat an empty user ID as no user in the helpers, hooks and bucketing functions ([#108](https://github.com/xtr-dev/payload-feature-flags/issues/108)) ([aa5168c](https://github.com/xtr-dev/payload-feature-flags/commit/aa5168c3a1d48fdfaf1a55f0fd6c6ba3e41ecc68))
+
+### Other
+- name the 0.7.0 section in the upgrade guide ([#109](https://github.com/xtr-dev/payload-feature-flags/issues/109)) ([94c7873](https://github.com/xtr-dev/payload-feature-flags/commit/94c7873eb4df3102866f2c53dc80943f29a3bcfe))
+- leave Payload version updates out of Dependabot ([#102](https://github.com/xtr-dev/payload-feature-flags/issues/102)) ([b7d7301](https://github.com/xtr-dev/payload-feature-flags/commit/b7d7301ee9e9c127dc8b660e44aba8a6a1e175a4))
+- **deps:** clear the open Dependabot alerts (development-only) ([#100](https://github.com/xtr-dev/payload-feature-flags/issues/100)) ([aac14a5](https://github.com/xtr-dev/payload-feature-flags/commit/aac14a50cb6c76d5c6c4dd91c5f1949dcafedf17))
+- limit the PR workflow's token, skip the review when its secret is absent, add Dependabot configuration ([#98](https://github.com/xtr-dev/payload-feature-flags/issues/98)) ([a2c8f38](https://github.com/xtr-dev/payload-feature-flags/commit/a2c8f387150c512553be16052a48078f2d0bc535))
+
 ## [0.6.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.5.0...v0.6.0) - 2026-12-13
 
 ### Features
