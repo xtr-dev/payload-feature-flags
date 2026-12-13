@@ -6,7 +6,7 @@
     // directory is passed on the command line (`tsc --outDir dist`) and is not
     // in tsconfig.json.
     "src/index.ts!",
-    "src/exports/{client,rsc,views}.ts!",
+    "src/exports/{client,mcp,rsc,views}.ts!",
     // The demo app lives in dev/ and not in the repository root, where knip's
     // Next.js plugin looks, so its config and the files Next.js loads by
     // convention are named here.

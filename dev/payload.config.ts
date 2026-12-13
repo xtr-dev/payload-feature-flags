@@ -1,11 +1,13 @@
 
 import {sqliteAdapter} from "@payloadcms/db-sqlite"
+import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { featureFlagsMcp, mergeMcp } from '../src/exports/mcp.js'
 import { payloadFeatureFlags } from '../src/index.js'
 import { testEmailAdapter } from './helpers/testEmailAdapter.js'
 import { seed } from './seed.js'
@@ -215,6 +217,19 @@ export default buildConfig({
         },
       },
     }),
+    // MCP server at POST /api/mcp. `featureFlagsMcp` supplies the flags
+    // collection and the feature flag tools. The demo turns on everything a
+    // host has to ask for: the three write tools (`write`) and the
+    // collection's general update tool (`operations`). `mergeMcp` adds the
+    // app's own options next to them, here read access to posts. Create an
+    // API key under MCP > API Keys in the admin panel to connect a client.
+    mcpPlugin(
+      mergeMcp(featureFlagsMcp({ operations: { update: true }, write: true }), {
+        collections: {
+          posts: { description: 'Blog posts of the demo app.', enabled: { find: true } },
+        },
+      }),
+    ),
   ],
   secret: process.env.PAYLOAD_SECRET || 'dev-secret-key-change-in-production',
   sharp,

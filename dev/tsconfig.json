@@ -37,6 +37,9 @@
       "@xtr-dev/payload-feature-flags/client": [
         "../src/exports/client.ts"
       ],
+      "@xtr-dev/payload-feature-flags/mcp": [
+        "../src/exports/mcp.ts"
+      ],
       "@xtr-dev/payload-feature-flags/rsc": [
         "../src/exports/rsc.ts"
       ],
