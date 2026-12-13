@@ -4,13 +4,40 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
 
+# No job gets a GITHUB_TOKEN permission unless it asks for one below. The title check
+# reads the title from the event and needs none.
+permissions: {}
+
 jobs:
   title:
     uses: xtr-dev/.github/.github/workflows/pr-title.yml@v1
 
+  # The review needs the repository secret CLAUDE_CODE_OAUTH_TOKEN. A job cannot test a
+  # secret in its own `if`, so this one does and hands the answer on. Without the secret
+  # the review is skipped instead of failing the pull request. That is the case for every
+  # pull request Dependabot opens: its runs get Dependabot's own secrets, not the
+  # repository's.
+  review-configured:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "CLAUDE_CODE_OAUTH_TOKEN is not set, so the Claude review is skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   claude-review:
+    needs: review-configured
     # Title edits re-run the title check only, not the review.
-    if: github.event.action != 'edited'
+    if: needs.review-configured.outputs.configured == 'true' && github.event.action != 'edited'
     uses: xtr-dev/.github/.github/workflows/claude-review.yml@v1
     permissions:
       contents: read

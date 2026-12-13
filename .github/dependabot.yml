@@ -1,0 +1,47 @@
+# Dependabot configuration for this repository.
+#
+# Security updates arrive as one pull request for all packages that have an open alert,
+# instead of one pull request per package. Version updates run weekly and are grouped so
+# that packages which only work together at the same version are raised together.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+      # payload and the @payloadcms/* packages are pinned to one exact version in
+      # package.json and must all be on that same version. @payloadcms/eslint-config has
+      # its own version numbers and is left to the development group.
+      payload:
+        applies-to: version-updates
+        patterns:
+          - payload
+          - '@payloadcms/*'
+        exclude-patterns:
+          - '@payloadcms/eslint-config'
+      # Minor and patch releases of development tools in one pull request. A major release
+      # of a tool gets a pull request of its own, because it needs its changelog read.
+      development:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+
+  # The actions the workflows in .github/workflows use.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - '*'
