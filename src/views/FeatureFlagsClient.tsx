@@ -486,18 +486,10 @@ const FeatureFlagsClientComponent = ({
         )}
       </div>
 
-      {loading ? (
-        <div style={{
-          alignItems: 'center',
-          display: 'flex',
-          justifyContent: 'center',
-          minHeight: '400px',
-          padding: '2rem',
-          textAlign: 'center'
-        }}>
-          <div style={{ color: styles.textMuted, fontSize: '1.125rem' }}>Loading feature flags...</div>
-        </div>
-      ) : (
+      {/* The table stays on the page while the list is loaded again, on mount
+          and after Refresh. The server has already rendered the flags, and
+          replacing the table by a loading text would unmount its fields: a
+          Rollout % that is being typed would be dropped without being saved. */}
         <>
           {/* Success/Error Messages */}
           {successMessage && (
@@ -557,10 +549,12 @@ const FeatureFlagsClientComponent = ({
         />
 
         <div style={{ alignItems: 'center', display: 'flex', gap: '1rem' }}>
-          <div style={{ color: styles.textMuted, fontSize: '0.875rem' }}>
+          <div aria-live="polite" style={{ color: styles.textMuted, fontSize: '0.875rem' }}>
+            {loading && flags.length > 0 ? 'Loading… ' : ''}
             {filteredAndSortedFlags.length} of {flags.filter(f => f && f.name).length} flags
           </div>
           <button
+            disabled={loading}
             onClick={() => fetchFlags()}
             style={{
               backgroundColor: styles.surface,
@@ -586,7 +580,7 @@ const FeatureFlagsClientComponent = ({
         overflow: 'hidden'
       }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{
+          <table aria-busy={loading} style={{
             borderCollapse: 'collapse',
             fontSize: '0.875rem',
             width: '100%'
@@ -706,7 +700,9 @@ const FeatureFlagsClientComponent = ({
                     padding: '2rem',
                     textAlign: 'center'
                   }}>
-                    {debouncedSearch ? 'No flags match your search' : 'No feature flags yet'}
+                    {loading
+                      ? 'Loading feature flags...'
+                      : debouncedSearch ? 'No flags match your search' : 'No feature flags yet'}
                   </td>
                 </tr>
               ) : (
@@ -873,7 +869,6 @@ const FeatureFlagsClientComponent = ({
         </div>
       </div>
         </>
-      )}
     </div>
     </>
   )

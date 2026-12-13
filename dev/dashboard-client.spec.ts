@@ -47,6 +47,8 @@ const createApi = () => {
     failWith: 0,
     flag,
     hold: false,
+    /** Holds the requests that load the list back, like `hold` does for saves. */
+    holdReads: false,
     patches,
     releaseNext: () => held.shift()?.(),
   }
@@ -55,6 +57,9 @@ const createApi = () => {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method !== 'PATCH') {
+        if (api.holdReads) {
+          await new Promise<void>((resolve) => held.push(resolve))
+        }
         return new Response(JSON.stringify({ docs: [flag] }), { status: 200 })
       }
       patches.push({ body: JSON.parse(String(init.body)), url })
@@ -286,6 +291,67 @@ describe('Rollout % field of the dashboard', () => {
     await settle()
     expect(rolloutField().value).toBe('75')
     expect(enabledBox().checked).toBe(false)
+  })
+})
+
+describe('the table while the list of flags is loaded again', () => {
+  test('a Rollout % typed while the list loads after the page opens is kept and can be saved', async () => {
+    const api = createApi()
+    api.holdReads = true
+    await mount(api)
+
+    // The request the dashboard sends on mount has not been answered yet, and
+    // the flags the server rendered are on the page.
+    expect(container.textContent).not.toContain('Loading feature flags')
+    await type(rolloutField(), '75')
+
+    api.holdReads = false
+    api.releaseNext()
+    await settle()
+
+    expect(rolloutField().value).toBe('75')
+    await blur(rolloutField())
+    expect(api.patches).toEqual([{ body: { rolloutPercentage: 75 }, url: '/api/feature-flags/3' }])
+  })
+
+  test('Refresh keeps the table and a typed Rollout %', async () => {
+    const api = createApi()
+    await mount(api)
+    await type(rolloutField(), '75')
+
+    api.holdReads = true
+    const refresh = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Refresh'))!
+    await act(async () => {
+      refresh.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await settle()
+
+    expect(container.querySelector('table')?.getAttribute('aria-busy')).toBe('true')
+    expect(rolloutField().value).toBe('75')
+
+    api.holdReads = false
+    api.releaseNext()
+    await settle()
+
+    expect(container.querySelector('table')?.getAttribute('aria-busy')).toBe('false')
+    expect(rolloutField().value).toBe('75')
+  })
+
+  test('an empty list says that it is loading until the answer is there', async () => {
+    const api = createApi()
+    api.holdReads = true
+    root = createRoot(container)
+    await act(async () => {
+      root!.render(dashboard([]))
+    })
+    await settle()
+    expect(container.textContent).toContain('Loading feature flags...')
+
+    api.holdReads = false
+    api.releaseNext()
+    await settle()
+    expect(container.textContent).not.toContain('Loading feature flags...')
+    expect(rolloutField().value).toBe('50')
   })
 })
 
