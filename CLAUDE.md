@@ -28,7 +28,7 @@ Entry points (package.json `exports`), all built from `src/`:
 
 Other modules:
 
-- `src/bucketing.ts`: per-flag deterministic hashing shared by the RSC helpers, the endpoint and the client hooks. Keep them in sync through this module only. `rolloutPercentage` null/undefined means everyone, 0 means nobody, a numeric string counts as its number and any other non-number means nobody.
+- `src/bucketing.ts`: per-flag deterministic hashing shared by the RSC helpers, the endpoint and the client hooks. Keep them in sync through this module only. `rolloutPercentage` null/undefined means everyone, 0 means nobody, a numeric string counts as its number and any other non-number means nobody. A `userId` of `''`, null or undefined means no user (`normalizeUserId`): not in any rollout, no variant, and the endpoint leaves `variant`/`inRollout` out. Every path reads the user ID through that function.
 - `src/endpoints/publicFlags.ts`: `GET /api/<collection>/evaluate?names=..&userId=..` (`publicEndpoint`). Reads with `overrideAccess`, returns only name/enabled (+ variant/inRollout), answers unknown names as disabled.
 - `src/cache.ts`: `FeatureFlagsCache` interface and the Next.js `unstable_cache` implementation; invalidated from the collection's `afterChange`/`afterDelete` hooks via `revalidateTag(tag, { expire: 0 })`.
 - `src/types/index.ts`: `FeatureFlag` (what helpers and hooks return, no nulls, no id/timestamps) and `FeatureFlagDocument` (the stored document, nullable optional fields). `dev/types.test-d.ts` checks both against `dev/payload-types.ts`; it runs with `pnpm test` (Vitest typecheck).

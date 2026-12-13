@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { FeatureFlag } from '../utils/mappers.js'
 
-import { isUserInRolloutBucket, selectVariantForUser } from '../bucketing.js'
+import { isUserInRolloutBucket, normalizeUserId, selectVariantForUser } from '../bucketing.js'
 import { toFeatureFlag } from '../utils/mappers.js'
 
 export type { FeatureFlag }
@@ -55,9 +55,13 @@ function fitsCommaSeparatedList(name: string): boolean {
  * Payload server. Otherwise each name gets its own `name` parameter, which the
  * endpoint reads verbatim.
  *
+ * No `userId` parameter is sent when there is no user (`normalizeUserId`). The
+ * endpoint would read `userId=` as no user as well; leaving it out gives all
+ * requests without a user the same URL.
+ *
  * @internal Exported for the tests in dev/; no entry point re-exports it.
  */
-export function buildPublicFlagsURL(config: RequestConfig, names: string[], userId?: string): string {
+export function buildPublicFlagsURL(config: RequestConfig, names: string[], userId?: null | string): string {
   const params = new URLSearchParams()
   if (names.every(fitsCommaSeparatedList)) {
     params.set('names', names.join(','))
@@ -66,8 +70,9 @@ export function buildPublicFlagsURL(config: RequestConfig, names: string[], user
       params.append('name', name)
     }
   }
-  if (userId !== undefined) {
-    params.set('userId', userId)
+  const user = normalizeUserId(userId)
+  if (user !== undefined) {
+    params.set('userId', user)
   }
   return `${config.serverURL}${config.apiPath}/${config.collectionSlug}/evaluate?${params.toString()}`
 }
@@ -415,11 +420,14 @@ export function useSpecificFeatureFlag(
 }
 
 /**
- * Utility hook for A/B testing - selects a variant based on user ID
+ * Utility hook for A/B testing - selects a variant based on user ID.
+ *
+ * Without a user (`userId` is an empty string, `null` or `undefined`)
+ * `variant` is `null` with either source.
  */
 export function useVariantSelection(
   flagName: string,
-  userId: string,
+  userId: null | string | undefined,
   options?: FeatureFlagOptions
 ): {
   error: null | string
@@ -427,7 +435,7 @@ export function useVariantSelection(
   loading: boolean
   variant: null | string
 } {
-  const state = useSingleFeatureFlag(flagName, options, options?.source === 'public' ? userId : undefined)
+  const state = useSingleFeatureFlag(flagName, options, options?.source === 'public' ? normalizeUserId(userId) : undefined)
   const { error, flag, loading } = state
 
   // The public endpoint resolves the variant on the server; the collection
@@ -442,11 +450,15 @@ export function useVariantSelection(
 }
 
 /**
- * Utility hook to check if user is in rollout percentage
+ * Utility hook to check if user is in rollout percentage.
+ *
+ * Without a user (`userId` is an empty string, `null` or `undefined`)
+ * `isInRollout` is `false` with either source, also for a flag that is rolled
+ * out to everyone.
  */
 export function useRolloutCheck(
   flagName: string,
-  userId: string,
+  userId: null | string | undefined,
   options?: FeatureFlagOptions
 ): {
   error: null | string
@@ -454,7 +466,7 @@ export function useRolloutCheck(
   isInRollout: boolean
   loading: boolean
 } {
-  const state = useSingleFeatureFlag(flagName, options, options?.source === 'public' ? userId : undefined)
+  const state = useSingleFeatureFlag(flagName, options, options?.source === 'public' ? normalizeUserId(userId) : undefined)
   const { error, flag, loading } = state
 
   // The public endpoint resolves the rollout on the server; the collection

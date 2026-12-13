@@ -2,6 +2,18 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
+## Unreleased
+
+An empty user ID means that there is no user. Upgrade your code if it can call `isUserInRollout`, `getUserVariant`, `useRolloutCheck`, `useVariantSelection`, `isUserInRolloutBucket` or `selectVariantForUser` with `''`, `null` or `undefined` as the user ID, for example `user?.id ?? ''` for a visitor who is not logged in. Calls that always pass a non-empty ID give the same results as before.
+
+- Without a user ID the rollout functions and `useRolloutCheck` answer `false`, also for an enabled flag whose rollout is empty or 100, and the variant functions and `useVariantSelection` answer `null`. Up to 0.6.0 the helpers, the two bucketing functions and the hooks that read the collection (the default `source`) hashed the value: all callers passing `''` shared one bucket, so for each flag either all of them were inside the rollout or none were, and all got the same variant. `null` and `undefined` were hashed as the texts `null` and `undefined` in the same way.
+- The public endpoint has always read `userId=` as not sent, and hooks with `source: 'public'` already answered `false` and `null` for `''`. They now do the same for `null`, which they sent as the text `null` before, and they leave the `userId` parameter out of the request when there is no user.
+- What changes for visitors without an ID: a feature behind `isUserInRollout` or `useRolloutCheck` is off for them, where it was on for all of them when the rollout was 100 or empty, or when `''` happened to fall inside a partial rollout. A variant is `null`, where all of them got the same one. Check that your code handles `null` there.
+- To find the calls, search for the six function names and look at what each passes as the user ID: a fallback such as `?? ''` or `|| ''`, an optional property, or state that starts as `''` before the ID is known.
+- To keep the old behaviour, pass a fixed ID that is not empty for visitors without one, such as `userId || 'anonymous'`. They then share one bucket per flag as before, though not the bucket `''` had, so their rollout result and variant can differ from what they were. To treat each visitor separately, give them an ID in a cookie, as in step 3 of the README's [Rollouts and variants](https://github.com/xtr-dev/payload-feature-flags#rollouts-and-variants).
+- To show a feature to everyone, with or without an ID, check `isFeatureEnabled` or `useFeatureFlag`, which look at the switch only.
+- The user ID parameter of these six functions is typed `string | null | undefined`, so `user?.id` can be passed without a fallback. A string that holds only spaces is still an ID and is hashed as passed, and a number is hashed as its decimal string, both as before.
+
 ## To 0.6.0
 
 Upgrade if `read` access to your flags collection depends on the user: a rule in `collectionOverrides.access.read` that returns a query, or field-level `read` access on a field of the collection. Otherwise there is nothing to change in an app that has Payload's admin panel.

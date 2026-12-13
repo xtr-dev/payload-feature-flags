@@ -18,8 +18,10 @@ Neither function looks at `enabled`, which is why the example checks it first. N
 
 | Function | Returns |
 | --- | --- |
-| `isUserInRolloutBucket(flagName, userId, rolloutPercentage)` | `true` when `rolloutPercentage` is `null`, `undefined` or 100 or more. `false` when it is 0 or less. Otherwise whether the user's rollout bucket is below the percentage. |
-| `selectVariantForUser(flagName, userId, variants)` | The variant name, or `null` when `variants` is empty or not an array. When the weights total less than 100, users in the remaining buckets get the first variant. |
+| `isUserInRolloutBucket(flagName, userId, rolloutPercentage)` | `false` when `userId` is an empty string, `null` or `undefined`, at any percentage. Otherwise `true` when `rolloutPercentage` is `null`, `undefined` or 100 or more, `false` when it is 0 or less, and in between whether the user's rollout bucket is below the percentage. |
+| `selectVariantForUser(flagName, userId, variants)` | The variant name. `null` when `userId` is an empty string, `null` or `undefined`, and when `variants` is empty or not an array. When the weights total less than 100, users in the remaining buckets get the first variant. |
+
+An empty `userId` means that there is no user, as it does for the helpers, the hooks and the public endpoint. The README section [The user ID](https://github.com/xtr-dev/payload-feature-flags#the-user-id) says which values count as an ID.
 
 `isUserInRolloutBucket` reads a string that holds only a number, such as `'20'` or `' 12.5 '`, as that number. For any other value that is not a number, `null` or `undefined` it returns `false` for every user: `'abc'`, `'20%'`, an empty string, `NaN`, a boolean, an object or an array. Payload returns the field as a number or `null` (on Postgres also `NaN`, for a flag saved from text by version 0.4.0 or earlier), so this mostly matters for a percentage from another source.
 
