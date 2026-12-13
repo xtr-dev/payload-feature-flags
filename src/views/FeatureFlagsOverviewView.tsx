@@ -38,6 +38,9 @@ export default async function FeatureFlagsOverviewView(
     collectionSlug,
     payload,
     permissions,
+    // The request Payload built for the page holds the user its access rules
+    // run against.
+    requester: initPageResult?.req ? { headers: initPageResult.req.headers, user: initPageResult.req.user } : null,
     user,
   })
 

@@ -22,10 +22,18 @@ const SetStepNav = () => null
 vi.mock('@payloadcms/next/templates', () => ({ DefaultTemplate, MinimalTemplate }))
 vi.mock('@payloadcms/ui', () => ({ SetStepNav }))
 
+// A collection's list view reads the visitor's headers from Next.js and has
+// Payload authenticate them, because its props hold no request.
+vi.mock('next/headers.js', () => ({ headers: () => Promise.resolve(new Headers({ cookie: 'payload-token=t' })) }))
+
 const { default: FeatureFlagsOverviewView } = await import('../src/views/FeatureFlagsOverviewView.js')
 const { default: FeatureFlagsView } = await import('../src/views/FeatureFlagsView.js')
 
+// Stands for Payload's own strategy, which reads the session cookie.
+const authStrategies = [{ name: 'test', authenticate: () => Promise.resolve({ user: { id: 'admin-1', role: 'admin' } }) }]
+
 const mockPayload = {
+  authStrategies,
   find: async () => ({ docs: [{ id: 'flag-1', name: 'new-homepage', enabled: true }] }),
 }
 
@@ -45,7 +53,11 @@ const makeProps = (overrides: {
           'feature-flags': { read: overrides.read ?? true, update: overrides.update ?? false },
         },
       },
-      req: { i18n: { language: 'en' }, user: 'user' in overrides ? overrides.user : { id: 'admin-1' } },
+      req: {
+        headers: new Headers({ cookie: 'payload-token=t' }),
+        i18n: { language: 'en' },
+        user: 'user' in overrides ? overrides.user : { id: 'admin-1' },
+      },
       visibleEntities: { collections: ['feature-flags', 'users'], globals: ['settings'] },
     },
     params: { segments: ['feature-flags-overview'] },
@@ -337,12 +349,89 @@ describe('number of flags the dashboard loads', () => {
     const find = vi.fn(async (_args: { limit: number; sort: string }) => ({ docs: [] }))
     const element: any = await FeatureFlagsView({
       ...makeListProps({}),
-      payload: { find },
+      payload: { authStrategies, find },
     } as unknown as ListViewServerProps)
 
     const serverLimit = find.mock.calls[0][0].limit
     expect(serverLimit).toBe(1000)
     expect(element.props.maxFlags).toBe(serverLimit)
     expect(find.mock.calls[0][0].sort).toBe('name')
+  })
+})
+
+// The Local API skips access rules unless it is told not to, so the views
+// have to ask for the list as the visitor. dev/dashboard-access.spec.ts checks
+// the outcome against real access rules; these tests pin down the query.
+describe('how the views read the flags', () => {
+  type FindArgs = { overrideAccess?: boolean; req?: { headers?: Headers }; user?: unknown }
+  const findSpy = () => vi.fn(async (_args: FindArgs) => ({ docs: [{ id: 'flag-1', name: 'new-homepage', enabled: true }] }))
+
+  test('the root view reads them under access rules, as the user of the page request', async () => {
+    const find = findSpy()
+    const props = makeProps({ user: { id: 'editor-7', team: 'alpha' } })
+    await FeatureFlagsOverviewView({ ...props, payload: { find } } as never)
+
+    expect(find).toHaveBeenCalledTimes(1)
+    const args = find.mock.calls[0][0]
+    expect(args.overrideAccess).toBe(false)
+    expect(args.user).toEqual({ id: 'editor-7', team: 'alpha' })
+    expect(args.req?.headers?.get('cookie')).toBe('payload-token=t')
+  })
+
+  test('the list view reads them as the user Payload authenticates, not as the copy on its props', async () => {
+    const find = findSpy()
+    await FeatureFlagsView({
+      ...makeListProps({ user: { id: 'admin-1' } }),
+      payload: { authStrategies, find },
+    } as unknown as ListViewServerProps)
+
+    expect(find).toHaveBeenCalledTimes(1)
+    const args = find.mock.calls[0][0]
+    expect(args.overrideAccess).toBe(false)
+    expect(args.user).toEqual({ id: 'admin-1', role: 'admin' })
+    expect(args.req?.headers?.get('cookie')).toBe('payload-token=t')
+  })
+
+  test('the list view renders no flags on the server when Payload cannot authenticate the request', async () => {
+    const find = findSpy()
+    const element: any = await FeatureFlagsView({
+      ...makeListProps({}),
+      payload: { authStrategies: [{ name: 'test', authenticate: () => Promise.resolve({ user: null }) }], find },
+    } as unknown as ListViewServerProps)
+
+    expect(find).not.toHaveBeenCalled()
+    // No list at all, so the dashboard asks the API, which applies the rules.
+    expect(element.props.initialFlags).toBeUndefined()
+  })
+
+  test.each([
+    ['logged out', { user: null }],
+    ['without read access', { read: false }],
+  ])('neither view reads flags for a visitor who is %s', async (_name, overrides) => {
+    const find = findSpy()
+    await FeatureFlagsOverviewView({ ...makeProps(overrides), payload: { find } } as never)
+    await FeatureFlagsView({ ...makeListProps(overrides), payload: { authStrategies, find } } as unknown as ListViewServerProps)
+
+    expect(find).not.toHaveBeenCalled()
+  })
+
+  test('a list that cannot be read is left out, so that the dashboard loads it in the browser', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const find = vi.fn(() => Promise.reject(new Error('database is down')))
+    const element: any = contentOf(await FeatureFlagsOverviewView({ ...makeProps({}), payload: { find } } as never))
+    error.mockRestore()
+
+    expect(element.props.initialFlags).toBeUndefined()
+  })
+
+  test('the update permission reaches the browser as a boolean, without the query of a query-based rule', async () => {
+    const props = makeProps({})
+    ;(props.initPageResult.permissions as any).collections['feature-flags'].update = {
+      permission: true,
+      where: { team: { equals: 'alpha' } },
+    }
+    const element: any = contentOf(await FeatureFlagsOverviewView(props))
+
+    expect(element.props.canUpdate).toBe(true)
   })
 })
