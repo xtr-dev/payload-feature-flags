@@ -213,6 +213,44 @@ describe('FeatureFlagsView (collection list view props)', () => {
   })
 })
 
+// A host whose admin panel has its own read-only banner turns the plugin's
+// line off with `enableReadOnlyNotice: false`. The plugin records that in
+// `config.custom`, which is the one place both views can read: Payload gives a
+// collection's list view no props from the plugin.
+describe('read-only line of the dashboard (enableReadOnlyNotice)', () => {
+  const payloadWith = (custom: Record<string, unknown> | undefined) => ({
+    ...mockPayload,
+    config: { custom },
+  })
+  const off = { payloadFeatureFlags: { collectionSlug: 'feature-flags', enableReadOnlyNotice: false } }
+  const on = { payloadFeatureFlags: { collectionSlug: 'feature-flags' } }
+
+  test('the root view shows the line unless the option turned it off', async () => {
+    const render = async (custom: Record<string, unknown> | undefined) =>
+      contentOf(await FeatureFlagsOverviewView({ ...makeProps({}), payload: payloadWith(custom) } as never))
+
+    expect((await render(on)).props.showReadOnlyNotice).toBe(true)
+    expect((await render(undefined)).props.showReadOnlyNotice).toBe(true)
+    expect((await render(off)).props.showReadOnlyNotice).toBe(false)
+    // The fields stay disabled: the option only removes the line.
+    expect((await render(off)).props.canUpdate).toBe(false)
+  })
+
+  test('the list view shows the line unless the option turned it off', async () => {
+    const render = async (custom: Record<string, unknown> | undefined): Promise<any> =>
+      FeatureFlagsView({ ...makeListProps({}), payload: payloadWith(custom) } as never)
+
+    expect((await render(on)).props.showReadOnlyNotice).toBe(true)
+    expect((await render(off)).props.showReadOnlyNotice).toBe(false)
+  })
+
+  test('a payload object without a config shows the line', async () => {
+    const element: any = await FeatureFlagsView(makeListProps({}))
+
+    expect(element.props.showReadOnlyNotice).toBe(true)
+  })
+})
+
 // Payload 3.94 (Root/index.js) passes `user` on the props of every admin view,
 // root views included, but `collectionConfig` only on collection routes and
 // `permissions` only inside initPageResult. Rendering the list view there got

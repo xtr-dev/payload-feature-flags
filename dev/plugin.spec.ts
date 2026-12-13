@@ -18,6 +18,29 @@ const hostEndpoint: Endpoint = {
   path: '/host-endpoint',
 }
 
+describe('enableReadOnlyNotice', () => {
+  test('by default nothing is recorded, so the dashboard shows its read-only line', () => {
+    expect(applyPlugin({}).custom?.payloadFeatureFlags).toEqual({ collectionSlug: 'feature-flags' })
+    expect(applyPlugin({ enableReadOnlyNotice: true }).custom?.payloadFeatureFlags).toEqual({
+      collectionSlug: 'feature-flags',
+    })
+  })
+
+  test('false is recorded in config.custom for the dashboard views', () => {
+    expect(applyPlugin({ enableReadOnlyNotice: false }).custom?.payloadFeatureFlags).toEqual({
+      collectionSlug: 'feature-flags',
+      enableReadOnlyNotice: false,
+    })
+  })
+
+  test('false is recorded next to a cache', () => {
+    const cache = { invalidate: () => {}, wrap: <T>(fn: T) => fn }
+    const stored = applyPlugin({ cache: cache as never, enableReadOnlyNotice: false }).custom?.payloadFeatureFlags
+
+    expect(stored).toEqual({ cache, collectionSlug: 'feature-flags', enableReadOnlyNotice: false })
+  })
+})
+
 describe('enableCustomListView', () => {
   test('registers the custom list view when no collectionOverrides are given', () => {
     const config = applyPlugin({ enableCustomListView: true })

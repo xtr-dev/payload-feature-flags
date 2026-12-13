@@ -113,6 +113,28 @@ describe('colours of the dashboard', () => {
   })
 })
 
+describe('read-only line of the dashboard', () => {
+  const line = 'Your account can view feature flags but cannot change them.'
+  const render = (props: { canUpdate: boolean; showReadOnlyNotice?: boolean }): string =>
+    renderToString(createElement(FeatureFlagsClient, { ...props, collectionSlug: 'feature-flags', initialFlags: [flag] }))
+
+  test('a user who may not change flags is told so', () => {
+    expect(render({ canUpdate: false })).toContain(line)
+  })
+
+  test('a user who may change flags does not get the line', () => {
+    expect(render({ canUpdate: true })).not.toContain(line)
+  })
+
+  test('the line is left out when the host turned it off, and the fields stay disabled', () => {
+    const html = render({ canUpdate: false, showReadOnlyNotice: false })
+
+    expect(html).not.toContain(line)
+    expect(html).not.toContain('role="alert"')
+    expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*disabled|<input[^>]*disabled[^>]*type="checkbox"/)
+  })
+})
+
 describe('position of the dashboard heading', () => {
   test('the page adds no space above the heading, like Payload\'s list view', () => {
     const html = readOnlyDashboard()

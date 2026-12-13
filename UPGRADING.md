@@ -8,6 +8,7 @@ Nothing to change in an app that has Payload's admin panel.
 
 - `@payloadcms/next` is a peer dependency, `^3.56.0` like `payload` and `@payloadcms/ui`. The admin panel is that package, so an app with the panel has it installed already. A package manager that checks peer dependencies reports it as missing only in an app without `@payloadcms/next`.
 - The dashboard at `/admin/feature-flags-overview` is rendered inside the admin template, with the navigation, the header and a breadcrumb, and with a custom `Nav`, `header` or `actions` component if your config sets one. Up to 0.5.0 the page was the table alone. Its path, the view's export name and the plugin options are the same, so the import map does not have to be regenerated.
+- The dashboard's line for a user without `update` access reads "Your account can view feature flags but cannot change them." It was "Read-Only Access: You can view feature flags but cannot edit them. Contact your administrator to request update permissions." Update tests that look for the old text. The new `enableReadOnlyNotice: false` option leaves the line out.
 
 ## To 0.5.0
 

@@ -36,6 +36,12 @@ interface FeatureFlagsClientProps {
   initialFlags?: FeatureFlagDocument[]
   /** Most flags to load when the list is fetched again in the browser. */
   maxFlags?: number
+  /**
+   * Whether a user who may not change flags gets a line saying so above the
+   * table. Off when the host's admin panel has a read-only notice of its own
+   * (the `enableReadOnlyNotice` plugin option).
+   */
+  showReadOnlyNotice?: boolean
 }
 
 type SortField = 'enabled' | 'name' | 'rolloutPercentage' | 'updatedAt'
@@ -213,7 +219,8 @@ const FeatureFlagsClientComponent = ({
   canUpdate = true,
   collectionSlug = 'feature-flags',
   initialFlags = [],
-  maxFlags = DASHBOARD_FLAG_LIMIT
+  maxFlags = DASHBOARD_FLAG_LIMIT,
+  showReadOnlyNotice = true
 }: FeatureFlagsClientProps) => {
   const { config } = useConfig()
   const { theme } = useTheme()
@@ -468,7 +475,7 @@ const FeatureFlagsClientComponent = ({
         }}>
           Manage all feature flags in a spreadsheet view with inline editing capabilities
         </p>
-        {!canUpdate && (
+        {!canUpdate && showReadOnlyNotice && (
           <div
             role="alert"
             style={{
@@ -481,7 +488,7 @@ const FeatureFlagsClientComponent = ({
               padding: '0.75rem 1rem'
             }}
           >
-            <strong>Read-Only Access:</strong> You can view feature flags but cannot edit them. Contact your administrator to request update permissions.
+            Your account can view feature flags but cannot change them.
           </div>
         )}
       </div>
