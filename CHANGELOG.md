@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.5.0...v0.6.0) - 2026-12-13
+
+### Features
+- add enableReadOnlyNotice to leave out the dashboard's read-only line ([#95](https://github.com/xtr-dev/payload-feature-flags/issues/95)) ([e36d209](https://github.com/xtr-dev/payload-feature-flags/commit/e36d20935acd121b84748fe113f91bf2c7da893d))
+
+### Fixes
+- read the dashboard's flags as the logged-in user, under the collection's access rules ([#96](https://github.com/xtr-dev/payload-feature-flags/issues/96)) ([0516d36](https://github.com/xtr-dev/payload-feature-flags/commit/0516d36f19374db26e8a0101f6e8f1e4aa0f6554))
+- keep the dashboard's table on the page while the list of flags loads ([#94](https://github.com/xtr-dev/payload-feature-flags/issues/94)) ([f778c51](https://github.com/xtr-dev/payload-feature-flags/commit/f778c514dd61ed480181ac42c698f550f5943ba0))
+- use colours Payload defines on the dashboard and align its heading with the list views ([#93](https://github.com/xtr-dev/payload-feature-flags/issues/93)) ([774d1a7](https://github.com/xtr-dev/payload-feature-flags/commit/774d1a7bfbc2be3a57fb6f023f5efb8b302536eb))
+- render the feature flags dashboard inside the admin template ([#92](https://github.com/xtr-dev/payload-feature-flags/issues/92)) ([449959c](https://github.com/xtr-dev/payload-feature-flags/commit/449959ca2fba344cc806fd61b01e2dd6fce7e023))
+- save the dashboard's Rollout % on Enter or blur, and fix its hydration error ([#91](https://github.com/xtr-dev/payload-feature-flags/issues/91)) ([3ec8dab](https://github.com/xtr-dev/payload-feature-flags/commit/3ec8dab0bad962b9b2698e2e40b8c597737e1cc6))
+
+### Other
+- name the 0.6.0 section in the upgrade guide ([#97](https://github.com/xtr-dev/payload-feature-flags/issues/97)) ([31337fd](https://github.com/xtr-dev/payload-feature-flags/commit/31337fdbcd7719b191e44d4e91a481142962147c))
+
 ## [0.5.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.4.3...v0.5.0) - 2026-12-12
 
 ### Breaking

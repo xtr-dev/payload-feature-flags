@@ -3,6 +3,83 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.6.0",
+      "date": "2026-12-13",
+      "commit": "31337fd",
+      "breaking": false,
+      "groups": {
+        "features": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "add enableReadOnlyNotice to leave out the dashboard's read-only line (#95)",
+            "commit": "e36d209",
+            "hash": "e36d20935acd121b84748fe113f91bf2c7da893d",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "read the dashboard's flags as the logged-in user, under the collection's access rules (#96)",
+            "commit": "0516d36",
+            "hash": "0516d36f19374db26e8a0101f6e8f1e4aa0f6554",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "keep the dashboard's table on the page while the list of flags loads (#94)",
+            "commit": "f778c51",
+            "hash": "f778c514dd61ed480181ac42c698f550f5943ba0",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "use colours Payload defines on the dashboard and align its heading with the list views (#93)",
+            "commit": "774d1a7",
+            "hash": "774d1a7bfbc2be3a57fb6f023f5efb8b302536eb",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "render the feature flags dashboard inside the admin template (#92)",
+            "commit": "449959c",
+            "hash": "449959ca2fba344cc806fd61b01e2dd6fce7e023",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "save the dashboard's Rollout % on Enter or blur, and fix its hydration error (#91)",
+            "commit": "3ec8dab",
+            "hash": "3ec8dab0bad962b9b2698e2e40b8c597737e1cc6",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name the 0.6.0 section in the upgrade guide (#97)",
+            "commit": "31337fd",
+            "hash": "31337fdbcd7719b191e44d4e91a481142962147c",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.5.0",
       "date": "2026-12-12",
       "commit": "e203ae1",
