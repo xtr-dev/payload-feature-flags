@@ -82,7 +82,7 @@
     "prettier": "^3.10.1",
     "react": "19.1.10",
     "react-dom": "19.1.10",
-    "rimraf": "3.0.2",
+    "rimraf": "6.1.4",
     "sharp": "0.35.5",
     "typescript": "5.9.3",
     "vite": "^7.3.8",
