@@ -5,12 +5,13 @@ import {
   useConfig,
   useTheme
 } from '@payloadcms/ui'
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { FeatureFlagDocument, PayloadID } from '../types/index.js'
 
 import { isPartialRollout } from '../utils/rollout.js'
 import { DASHBOARD_FLAG_LIMIT } from './constants.js'
+import { parseRolloutInput } from './rolloutInput.js'
 
 // Simple debounce hook
 function useDebounce<T>(value: T, delay: number): T {
@@ -47,6 +48,167 @@ const SortIcon = ({ direction, field, sortField }: { direction: 'asc' | 'desc'; 
   return <span>{direction === 'asc' ? '↑' : '↓'}</span>
 }
 
+const subscribeToNothing = () => () => {}
+
+/**
+ * False while React renders on the server and while it hydrates that HTML in
+ * the browser, true from the first render after that. Text that depends on the
+ * browser (its time zone, its locale) has to wait for this: during hydration
+ * it must equal what the server sent, and the server knows neither.
+ */
+const useHydrated = (): boolean =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  )
+
+/**
+ * When a flag was last changed, in the reader's own locale and time zone.
+ *
+ * The server cannot produce that text: it formats with its own locale and time
+ * zone, and React then reports a hydration mismatch in every browser set up
+ * differently. So the server, and the browser while it hydrates, render the
+ * time in UTC in a fixed format, and the local form replaces it afterwards.
+ */
+const LastUpdated = ({ value }: { value?: null | string }) => {
+  const hydrated = useHydrated()
+  const date = value ? new Date(value) : null
+  if (!date || Number.isNaN(date.getTime())) {
+    return <>-</>
+  }
+  const iso = date.toISOString()
+  return (
+    <time dateTime={iso}>
+      {hydrated
+        ? `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+        : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`}
+    </time>
+  )
+}
+
+type RolloutInputProps = {
+  canUpdate: boolean
+  colors: { border: string; error: string; inputBg: string; text: string; textMuted: string }
+  flagName: string
+  /** Stores the percentage and resolves to whether that worked. */
+  onCommit: (value: number) => Promise<boolean>
+  /** The stored percentage. Null and undefined mean no gradual rollout, shown as 100. */
+  value?: null | number
+}
+
+/**
+ * The Rollout % field of one flag.
+ *
+ * What is typed stays in this component until the admin commits it by leaving
+ * the field or pressing Enter, and only then is it stored. The flag is live
+ * while it is being edited, so saving per keystroke would put it on every
+ * in-between number: typing 75 over 50 passes through 5 and 7. Escape drops
+ * the edit.
+ *
+ * A committed text that is not a whole number from 0 to 100 is not stored and
+ * stays in the field with a message, so it can be corrected. An emptied field
+ * goes back to the stored value. When the save fails, the field goes back to
+ * the stored value as well and says so, because the number on screen has to be
+ * the one visitors are getting.
+ */
+const RolloutInput = ({ canUpdate, colors, flagName, onCommit, value }: RolloutInputProps) => {
+  // null while the field is not being edited: it then shows the stored value.
+  const [draft, setDraft] = useState<null | string>(null)
+  const [problem, setProblem] = useState<'' | 'invalid' | 'notSaved'>('')
+  const [saving, setSaving] = useState(false)
+  // Enter commits without moving focus, so a blur can follow while that save
+  // is still running. The ref keeps it from sending the same value twice.
+  const committing = useRef(false)
+  const messageId = React.useId()
+
+  const shown = value ?? 100
+
+  const commit = async () => {
+    if (draft === null || committing.current) {
+      return
+    }
+    const parsed = parseRolloutInput(draft)
+    if (parsed.kind === 'invalid') {
+      setProblem('invalid')
+      return
+    }
+    if (parsed.kind === 'empty' || parsed.value === shown) {
+      setDraft(null)
+      setProblem('')
+      return
+    }
+
+    committing.current = true
+    setSaving(true)
+    setProblem('')
+    const saved = await onCommit(parsed.value)
+    committing.current = false
+    setSaving(false)
+    setDraft(null)
+    setProblem(saved ? '' : 'notSaved')
+  }
+
+  return (
+    <div style={{ alignItems: 'center', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+      <div style={{ alignItems: 'center', display: 'flex', gap: '0.25rem', justifyContent: 'center' }}>
+        <input
+          aria-busy={saving}
+          aria-describedby={problem ? messageId : undefined}
+          aria-invalid={problem === 'invalid'}
+          aria-label={`Rollout percentage of ${flagName}`}
+          disabled={!canUpdate}
+          inputMode="numeric"
+          onBlur={() => void commit()}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            setProblem('')
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              void commit()
+            } else if (e.key === 'Escape') {
+              setDraft(null)
+              setProblem('')
+            }
+          }}
+          // Read-only, not disabled, during the save: a disabled field drops
+          // the focus, and the next key press would land nowhere.
+          readOnly={saving}
+          style={{
+            backgroundColor: colors.inputBg,
+            border: `1px solid ${problem === 'invalid' ? colors.error : colors.border}`,
+            borderRadius: '0.25rem',
+            color: colors.text,
+            cursor: canUpdate ? 'text' : 'not-allowed',
+            fontSize: '0.875rem',
+            opacity: canUpdate ? 1 : 0.5,
+            padding: '0.25rem 0.5rem',
+            textAlign: 'center',
+            width: '60px'
+          }}
+          type="text"
+          value={draft ?? String(shown)}
+        />
+        <span style={{ color: colors.textMuted }}>%</span>
+      </div>
+      {problem && (
+        <div
+          id={messageId}
+          // A refused value is announced here. A failed save is announced by
+          // the error banner above the table, which carries the reason.
+          role={problem === 'invalid' ? 'alert' : undefined}
+          style={{ color: colors.error, fontSize: '0.75rem', lineHeight: 1.3, maxWidth: '11rem' }}
+        >
+          {problem === 'invalid'
+            ? `Not saved. Enter a whole number from 0 to 100. Still ${shown}%.`
+            : `Not saved. Still ${shown}%.`}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const FeatureFlagsClientComponent = ({
   canUpdate = true,
   collectionSlug = 'feature-flags',
@@ -61,7 +223,13 @@ const FeatureFlagsClientComponent = ({
   const [search, setSearch] = useState('')
   const [sortField, setSortField] = useState<SortField>('name')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  // The flag whose Enabled checkbox is being saved.
   const [saving, setSaving] = useState<null | PayloadID>(null)
+  // Per flag, the save that was started last. Payload writes the whole
+  // document on an update, so two requests for one flag that overlap (Enabled
+  // ticked while a new percentage is still being stored) could each write back
+  // the other's old value. Each save therefore waits for the one before it.
+  const saveQueues = useRef(new Map<PayloadID, Promise<unknown>>())
   const [successMessage, setSuccessMessage] = useState('')
 
   // Debounce search to reduce re-renders
@@ -124,16 +292,8 @@ const FeatureFlagsClientComponent = ({
     }
   }, [fetchFlags]) // Re-fetch if fetchFlags function changes
 
-  const updateFlag = useCallback(async (flagId: PayloadID, updates: Partial<FeatureFlagDocument>) => {
-    // Security check: Don't allow updates if user doesn't have permission
-    if (!canUpdate) {
-      setError('You do not have permission to update feature flags')
-      setTimeout(() => setError(''), 5000)
-      return
-    }
-
-    setSaving(flagId)
-    setError('')
+  /** Sends one change to the API and resolves to whether it was stored. */
+  const sendUpdate = useCallback(async (flagId: PayloadID, updates: Partial<FeatureFlagDocument>): Promise<boolean> => {
     setSuccessMessage('')
 
     try {
@@ -163,16 +323,38 @@ const FeatureFlagsClientComponent = ({
         flag.id === flagId ? { ...flag, ...updates, updatedAt: updatedFlag.updatedAt || new Date().toISOString() } : flag
       ))
 
+      // An error banner left by an earlier save is cleared here and not when
+      // the request starts. The banner sits above the table, so removing it
+      // moves every row up, and a save often starts from the very click that
+      // is aimed at another control in the table (the Rollout % field stores
+      // its value when it loses focus). Moving the rows between that click's
+      // mouse-down and mouse-up would make the browser drop the click.
+      setError('')
       setSuccessMessage('✓ Saved')
       setTimeout(() => setSuccessMessage(''), 2000)
+      return true
     } catch (err) {
       console.error('Error updating feature flag:', err)
       setError(err instanceof Error ? err.message : 'Failed to update feature flag')
       setTimeout(() => setError(''), 5000)
-    } finally {
-      setSaving(null)
+      return false
     }
-  }, [config.serverURL, config.routes.api, canUpdate, collectionSlug])
+  }, [config.serverURL, config.routes.api, collectionSlug])
+
+  const updateFlag = useCallback((flagId: PayloadID, updates: Partial<FeatureFlagDocument>): Promise<boolean> => {
+    // Security check: Don't allow updates if user doesn't have permission
+    if (!canUpdate) {
+      setError('You do not have permission to update feature flags')
+      setTimeout(() => setError(''), 5000)
+      return Promise.resolve(false)
+    }
+
+    // sendUpdate never rejects, so one failed save does not block the next.
+    const previous = saveQueues.current.get(flagId) ?? Promise.resolve()
+    const save = previous.then(() => sendUpdate(flagId, updates))
+    saveQueues.current.set(flagId, save)
+    return save
+  }, [canUpdate, sendUpdate])
 
   const handleSort = useCallback((field: typeof sortField) => {
     if (sortField === field) {
@@ -554,7 +736,12 @@ const FeatureFlagsClientComponent = ({
                       <input
                         checked={flag.enabled}
                         disabled={!canUpdate || saving === flag.id}
-                        onChange={(e) => updateFlag(flag.id, { enabled: e.target.checked })}
+                        onChange={(e) => {
+                          setSaving(flag.id)
+                          void updateFlag(flag.id, { enabled: e.target.checked }).finally(() => {
+                            setSaving((current) => (current === flag.id ? null : current))
+                          })
+                        }}
                         style={{
                           accentColor: styles.primary,
                           cursor: (!canUpdate || saving === flag.id) ? 'not-allowed' : 'pointer',
@@ -569,32 +756,19 @@ const FeatureFlagsClientComponent = ({
                       padding: '0.75rem 1rem',
                       textAlign: 'center'
                     }}>
-                      <div style={{ alignItems: 'center', display: 'flex', gap: '0.25rem', justifyContent: 'center' }}>
-                        <input
-                          disabled={!canUpdate || saving === flag.id}
-                          max="100"
-                          min="0"
-                          onChange={(e) => {
-                            const value = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0))
-                            void updateFlag(flag.id, { rolloutPercentage: Math.round(value) })
-                          }}
-                          style={{
-                            backgroundColor: styles.inputBg,
-                            border: `1px solid ${styles.inputBorder}`,
-                            borderRadius: '0.25rem',
-                            color: styles.text,
-                            cursor: (!canUpdate || saving === flag.id) ? 'not-allowed' : 'text',
-                            fontSize: '0.875rem',
-                            opacity: canUpdate ? 1 : 0.5,
-                            padding: '0.25rem 0.5rem',
-                            textAlign: 'center',
-                            width: '60px'
-                          }}
-                          type="number"
-                          value={flag.rolloutPercentage ?? 100}
-                        />
-                        <span style={{ color: styles.textMuted }}>%</span>
-                      </div>
+                      <RolloutInput
+                        canUpdate={canUpdate}
+                        colors={{
+                          border: styles.inputBorder,
+                          error: styles.error,
+                          inputBg: styles.inputBg,
+                          text: styles.text,
+                          textMuted: styles.textMuted,
+                        }}
+                        flagName={flag.name}
+                        onCommit={(value) => updateFlag(flag.id, { rolloutPercentage: value })}
+                        value={flag.rolloutPercentage}
+                      />
                     </td>
                     <td style={{
                       color: styles.textMuted,
@@ -636,7 +810,7 @@ const FeatureFlagsClientComponent = ({
                       fontSize: '0.75rem',
                       padding: '0.75rem 1rem'
                     }}>
-                      {new Date(flag.updatedAt).toLocaleDateString()} {new Date(flag.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <LastUpdated value={flag.updatedAt} />
                     </td>
                   </tr>
                 ))
