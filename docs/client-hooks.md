@@ -14,7 +14,7 @@ Every hook sends one request when the component mounts, and a new one when any o
 | `useFeatureFlags(initialFlags)` | The list of names changes, or you call `refetch()` |
 | `withFeatureFlag(name, ...)` | Never. `name` is fixed when the component is created. |
 
-With `source: 'collection'` the browser holds the whole flag, so a new `userId` is evaluated there without a request. With `source: 'public'` the server evaluates the flag, so a new `userId` needs a new request.
+With `source: 'collection'` the browser holds the whole flag, so a new `userId` is evaluated there without a request. With `source: 'public'` the server evaluates the flag, so a new `userId` needs a new request. An empty string, `null` and `undefined` are one value here, no user: the request then carries no `userId`, and changing between them sends no request.
 
 After a change of name, `userId` or options, the single-flag hooks return `loading: true` and the values of a flag that is off until the answer arrives, and `useFeatureFlags` returns the objects you passed. They do not keep showing the result for the previous name or user.
 

@@ -30,6 +30,37 @@ function hash32(input: string): number {
 }
 
 /**
+ * Turns the user ID a caller passed into the string that is hashed, or into
+ * `undefined` when the caller has no user.
+ *
+ * An empty string, `null` and `undefined` all mean "no user". Code that has no
+ * ID at hand usually passes one of them (`user?.id ?? ''`), and hashing such a
+ * value would put every visitor without an ID in one shared bucket: all of
+ * them inside a 30% rollout, or all of them outside it, and all on the same
+ * variant. Without a user there is no rollout result and no variant instead.
+ *
+ * Every other value is a user and is hashed as its string form:
+ * - Whitespace is not trimmed and a string of only whitespace is an ID. The
+ *   public endpoint has always evaluated `?userId=%20` this way, and trimming
+ *   would move existing users whose ID has outer whitespace to other buckets.
+ * - Numbers are accepted although the signatures ask for a string, because
+ *   Payload IDs are numbers on SQLite and Postgres. `0` is the user `'0'`,
+ *   not an empty value.
+ *
+ * Each path that takes a user ID (the RSC helpers, the public endpoint, the
+ * client hooks and the two exported bucketing functions) reads it through
+ * this function, so that they cannot disagree about who counts as no user.
+ *
+ * Exported for the other modules of the plugin; no entry point re-exports it.
+ */
+export function normalizeUserId(userId: unknown): string | undefined {
+  if (userId === null || userId === undefined || userId === '') {
+    return undefined
+  }
+  return String(userId)
+}
+
+/**
  * Bucket 0-99 that decides whether `userId` is inside the rollout of `flagName`.
  *
  * @internal Exported for the tests in dev/; no entry point re-exports it.
@@ -75,8 +106,15 @@ export function readRolloutPercentage(value: unknown): 'invalid' | 'unset' | num
 
 /**
  * Whether `userId` is inside the rollout of an enabled flag. A missing
- * percentage (null or undefined) means no gradual rollout, so everyone is in;
- * 0 means nobody is. A numeric string counts as its number.
+ * percentage (null or undefined) means no gradual rollout, so every user is
+ * in; 0 means nobody is. A numeric string counts as its number.
+ *
+ * Without a user (`userId` is an empty string, `null` or `undefined`, see
+ * `normalizeUserId`) the answer is `false` at every percentage, also at 100
+ * and when none is set. A rollout answers "does this user get the feature",
+ * and the public endpoint gives no rollout result when no `userId` is sent,
+ * which its hooks report as `false`; answering `true` here would make the
+ * same call differ between the helpers and the endpoint.
  *
  * A percentage that cannot be read as a number puts nobody in. Letting
  * everyone in instead would turn a typo or a wrongly typed value into a full
@@ -84,7 +122,15 @@ export function readRolloutPercentage(value: unknown): 'invalid' | 'unset' | num
  * everyone out only delays it. It also matches the rest of the plugin, where a
  * flag that cannot be evaluated reads as off and nothing throws.
  */
-export function isUserInRolloutBucket(flagName: string, userId: string, rolloutPercentage: unknown): boolean {
+export function isUserInRolloutBucket(
+  flagName: string,
+  userId: null | string | undefined,
+  rolloutPercentage: unknown,
+): boolean {
+  const user = normalizeUserId(userId)
+  if (user === undefined) {
+    return false
+  }
   const percentage = readRolloutPercentage(rolloutPercentage)
   if (percentage === 'unset') {
     return true
@@ -98,19 +144,27 @@ export function isUserInRolloutBucket(flagName: string, userId: string, rolloutP
   if (percentage <= 0) {
     return false
   }
-  return getRolloutBucket(flagName, userId) < percentage
+  return getRolloutBucket(flagName, user) < percentage
 }
 
 /**
  * Picks a variant by weight (weights are percentages). When the weights add up
  * to less than 100, users in the remaining buckets get the first variant.
+ *
+ * Without a user (`userId` is an empty string, `null` or `undefined`, see
+ * `normalizeUserId`) there is nobody to assign, so the result is `null`.
  */
-export function selectVariantForUser(flagName: string, userId: string, variants: unknown): null | string {
-  if (!Array.isArray(variants) || variants.length === 0) {
+export function selectVariantForUser(
+  flagName: string,
+  userId: null | string | undefined,
+  variants: unknown,
+): null | string {
+  const user = normalizeUserId(userId)
+  if (user === undefined || !Array.isArray(variants) || variants.length === 0) {
     return null
   }
 
-  const bucket = getVariantBucket(flagName, userId)
+  const bucket = getVariantBucket(flagName, user)
   let cumulative = 0
   for (const variant of variants as Array<{ name?: unknown; weight?: unknown }>) {
     cumulative += typeof variant?.weight === 'number' ? variant.weight : 0

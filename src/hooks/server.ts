@@ -128,11 +128,14 @@ export const getAllFeatureFlags = cache(async (payload: Payload): Promise<Record
 })
 
 /**
- * Check if a user is in a feature rollout (for use in React Server Components)
+ * Check if a user is in a feature rollout (for use in React Server Components).
+ *
+ * Without a user (`userId` is an empty string, `null` or `undefined`) the
+ * answer is `false`, also for a flag that is rolled out to everyone.
  */
 export const isUserInRollout = cache(async (
   flagName: string,
-  userId: string,
+  userId: null | string | undefined,
   payload: Payload
 ): Promise<boolean> => {
   const flag = await getFeatureFlag(flagName, payload)
@@ -145,11 +148,14 @@ export const isUserInRollout = cache(async (
 })
 
 /**
- * Get the variant for a user in an A/B test (for use in React Server Components)
+ * Get the variant for a user in an A/B test (for use in React Server Components).
+ *
+ * Without a user (`userId` is an empty string, `null` or `undefined`) the
+ * answer is `null`.
  */
 export const getUserVariant = cache(async (
   flagName: string,
-  userId: string,
+  userId: null | string | undefined,
   payload: Payload
 ): Promise<null | string> => {
   const flag = await getFeatureFlag(flagName, payload)

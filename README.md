@@ -221,6 +221,7 @@ Each helper and hook looks at a different combination of the parts, so pick the 
 | Enabled, rollout empty or 100 | `true` | `true` | a variant, or `null` when the flag has none |
 | Enabled, rollout 10 | `true` | `true` for about 10% of user IDs | a variant, or `null` when the flag has none |
 | Enabled, rollout 0 | `true` | `false` | a variant, or `null` when the flag has none |
+| Enabled, called without a user ID | `true` | `false`, also when the rollout is empty or 100 | `null` |
 
 The helpers never throw. A failed lookup is logged with `console.error` and then reads the same as a flag that is off, so a database outage turns every flag off. The helpers take no default value, and a missing flag cannot be told apart from a failed lookup. For a flag that guards existing behaviour, choose the name so that off is the safe state: with a flag named `legacy-export`, an outage removes the export, and with `disable-legacy-export` the export stays.
 
@@ -228,7 +229,9 @@ The helpers never throw. A failed lookup is logged with `console.error` and then
 
 The plugin only hashes `userId` and does not look it up. Use a Payload user ID, a session ID, or an ID from a cookie. With more than one auth collection, prefix the user ID with the collection slug, because the IDs of different collections overlap.
 
-An empty string is hashed like any other ID by the helpers, and by the client hooks when they read the collection, which is their default. All callers passing `''` then share one result. The [public endpoint](#public-endpoint), an optional route that evaluates flags on the server for the client hooks, treats an empty `userId` as not sent and leaves `variant` and `inRollout` out of its response. Hooks that read it with an empty `userId` return `isInRollout: false` and `variant: null`.
+An empty string, `null` and `undefined` mean that there is no user, and the plugin does not hash them. `isUserInRollout` and `useRolloutCheck` then answer `false`, also for a flag whose rollout is empty or 100, and `getUserVariant` and `useVariantSelection` answer `null`. The [public endpoint](#public-endpoint), an optional route that evaluates flags on the server for the client hooks, leaves `variant` and `inRollout` out of its response when `userId` is missing or empty. To show a feature to visitors without an ID, check `isFeatureEnabled`, or give them an ID in a cookie, as in step 3 of [Rollouts and variants](#rollouts-and-variants).
+
+Any other string is an ID, including one that holds only spaces, and it is hashed exactly as passed, without trimming. A number is hashed as its decimal string, so `0` and `'0'` are the same user.
 
 ### Bucketing
 
@@ -383,7 +386,7 @@ GET /api/feature-flags/evaluate?names=new-checkout,no-such-flag&userId=visitor-8
 - A name that contains a comma goes in a `name` parameter of its own (`?name=a,b&name=c`), which is not split. The hooks pick the form that fits.
 - One request takes at most 100 names. Without any name, or with more than 100, the response is `400` with `{ error }`.
 - A failed database read gives `500` with `{ error }` and a fixed message.
-- `variant` and `inRollout` are only included when `userId` is sent. They follow the same rules as `getUserVariant` and `isUserInRollout`.
+- `variant` and `inRollout` are only included when `userId` is sent and not empty. They follow the same rules as `getUserVariant` and `isUserInRollout`.
 - Every requested name is answered. A name with no flag gets `enabled: false`, the same as a disabled flag, and the endpoint never lists flags.
 - The path uses the collection slug: `/api/<slug>/evaluate`.
 - The response types are exported as `PublicFeatureFlagsResponse` and `PublicFeatureFlag`.

@@ -1,6 +1,6 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
-import { isUserInRolloutBucket, selectVariantForUser } from '../bucketing.js'
+import { isUserInRolloutBucket, normalizeUserId, selectVariantForUser } from '../bucketing.js'
 
 /** Path of the public endpoint, relative to the feature flags collection. */
 const PUBLIC_FLAGS_PATH = '/evaluate'
@@ -16,10 +16,10 @@ const MAX_PUBLIC_FLAG_NAMES = 100
  */
 export interface PublicFeatureFlag {
   enabled: boolean
-  /** Whether `userId` falls inside the rollout; present only when a `userId` was sent. */
+  /** Whether `userId` falls inside the rollout; present only when a non-empty `userId` was sent. */
   inRollout?: boolean
   name: string
-  /** Variant for `userId`; present only when a `userId` was sent. */
+  /** Variant for `userId`; present only when a non-empty `userId` was sent. */
   variant?: null | string
 }
 
@@ -69,10 +69,15 @@ function readNames(req: PayloadRequest): string[] {
   return Array.from(new Set([...listed, ...single].filter((name) => name.length > 0)))
 }
 
+/**
+ * Reads the user to evaluate the flags for. A missing `userId` parameter and
+ * an empty one (`?userId=`) both mean no user, by the same rule the helpers
+ * and hooks apply (`normalizeUserId`); the response then carries no `variant`
+ * and no `inRollout`.
+ */
 function readUserId(req: PayloadRequest): string | undefined {
   const url = new URL(req.url ?? '', 'http://localhost')
-  const userId = url.searchParams.get('userId')
-  return userId ? userId : undefined
+  return normalizeUserId(url.searchParams.get('userId'))
 }
 
 /**
