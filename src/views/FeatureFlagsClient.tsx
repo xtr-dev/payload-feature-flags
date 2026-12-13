@@ -33,6 +33,11 @@ function useDebounce<T>(value: T, delay: number): T {
 interface FeatureFlagsClientProps {
   canUpdate?: boolean
   collectionSlug?: string // Configurable collection slug for URLs
+  /**
+   * The flags the server read for this user, under the collection's access
+   * rules. When given, the dashboard starts with them and sends no request
+   * until Refresh is pressed. When left out, it loads the list on mount.
+   */
   initialFlags?: FeatureFlagDocument[]
   /** Most flags to load when the list is fetched again in the browser. */
   maxFlags?: number
@@ -218,13 +223,13 @@ const RolloutInput = ({ canUpdate, colors, flagName, onCommit, value }: RolloutI
 const FeatureFlagsClientComponent = ({
   canUpdate = true,
   collectionSlug = 'feature-flags',
-  initialFlags = [],
+  initialFlags,
   maxFlags = DASHBOARD_FLAG_LIMIT,
   showReadOnlyNotice = true
 }: FeatureFlagsClientProps) => {
   const { config } = useConfig()
   const { theme } = useTheme()
-  const [flags, setFlags] = useState<FeatureFlagDocument[]>(initialFlags)
+  const [flags, setFlags] = useState<FeatureFlagDocument[]>(initialFlags ?? [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
@@ -285,19 +290,22 @@ const FeatureFlagsClientComponent = ({
     }
   }, [config.serverURL, config.routes.api, collectionSlug, maxFlags])
 
+  // The server's list is already what the API would return to this user, so
+  // asking again on mount would only repeat the request. The list is loaded
+  // here when the server sent none, which is when it could not read the flags.
+  const hasServerList = initialFlags !== undefined
   useEffect(() => {
-    const abortController = new AbortController()
-
-    const loadFlags = async () => {
-      await fetchFlags(abortController.signal)
+    if (hasServerList) {
+      return
     }
 
-    void loadFlags()
+    const abortController = new AbortController()
+    void fetchFlags(abortController.signal)
 
     return () => {
       abortController.abort()
     }
-  }, [fetchFlags]) // Re-fetch if fetchFlags function changes
+  }, [fetchFlags, hasServerList])
 
   /** Sends one change to the API and resolves to whether it was stored. */
   const sendUpdate = useCallback(async (flagId: PayloadID, updates: Partial<FeatureFlagDocument>): Promise<boolean> => {
@@ -493,9 +501,8 @@ const FeatureFlagsClientComponent = ({
         )}
       </div>
 
-      {/* The table stays on the page while the list is loaded again, on mount
-          and after Refresh. The server has already rendered the flags, and
-          replacing the table by a loading text would unmount its fields: a
+      {/* The table stays on the page while the list is loaded again after
+          Refresh. Replacing it by a loading text would unmount its fields: a
           Rollout % that is being typed would be dropped without being saved. */}
         <>
           {/* Success/Error Messages */}

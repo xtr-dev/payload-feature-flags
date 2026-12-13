@@ -1,4 +1,4 @@
-import type { SanitizedPermissions } from 'payload'
+import type { Payload, PayloadRequest, SanitizedPermissions } from 'payload'
 
 import { formatAdminURL } from 'payload/shared'
 import React from 'react'
@@ -13,18 +13,54 @@ import FeatureFlagsClient from './FeatureFlagsClient.js'
 // module.
 const FEATURE_FLAGS_CUSTOM_KEY = 'payloadFeatureFlags'
 
-async function fetchInitialFlags(payload: any, collectionSlug: string): Promise<FeatureFlagDocument[]> {
+/**
+ * The visitor a view renders for, as far as reading the flags needs it: the
+ * headers of the page request and the user Payload authenticated from them.
+ *
+ * `user` has to be the user that access rules run against (`req.user`). The
+ * `user` prop Payload gives a view is a copy for display, without the fields
+ * that user may not read of their own document, and a rule such as "the flags
+ * of the user's team" gives another answer for that copy.
+ */
+export type FlagsRequester = {
+  headers: Headers
+  user: PayloadRequest['user']
+}
+
+/**
+ * Reads the flags the dashboard starts with, as the visitor and under the
+ * collection's access rules, so that the list is the one the REST API gives
+ * that visitor: only the flags a query-based `read` rule matches, and without
+ * the fields that field-level access hides. Everything returned here goes
+ * into the page's HTML and into the props Next.js sends to the browser.
+ *
+ * The Local API skips access rules unless `overrideAccess` is `false`. The
+ * rules get a new request that carries the visitor's headers and user, and not
+ * the request of the admin page, because Payload sets that one up for its own
+ * views (no fallback locale, the page's query string).
+ *
+ * Returns `undefined` when the list could not be read. The dashboard then
+ * loads it in the browser, and shows the error if that fails as well.
+ */
+async function fetchInitialFlags(
+  payload: Payload,
+  collectionSlug: string,
+  requester: FlagsRequester,
+): Promise<FeatureFlagDocument[] | undefined> {
   try {
     const result = await payload.find({
       collection: collectionSlug,
       limit: DASHBOARD_FLAG_LIMIT,
+      overrideAccess: false,
+      req: { headers: requester.headers },
       sort: 'name',
+      user: requester.user,
     })
 
-    return (result.docs || []).filter((flag: any) => flag && flag.id && flag.name)
+    return ((result.docs || []) as unknown as FeatureFlagDocument[]).filter((flag) => flag && flag.id && flag.name)
   } catch (error) {
     console.error('Error fetching initial feature flags:', error)
-    return []
+    return undefined
   }
 }
 
@@ -32,6 +68,11 @@ export type RenderFeatureFlagsOverviewArgs = {
   collectionSlug: string
   payload: any
   permissions: SanitizedPermissions | undefined
+  /**
+   * Who the flags are read for. Without it the server renders no flags and
+   * the dashboard loads them in the browser.
+   */
+  requester: FlagsRequester | null | undefined
   user: unknown
 }
 
@@ -43,6 +84,7 @@ export async function renderFeatureFlagsOverview({
   collectionSlug,
   payload,
   permissions,
+  requester,
   user,
 }: RenderFeatureFlagsOverviewArgs) {
   // Security check: User must be logged in
@@ -115,11 +157,18 @@ export async function renderFeatureFlagsOverview({
     )
   }
 
-  // Fetch initial data server-side (only if user has access)
-  const initialFlags = await fetchInitialFlags(payload, collectionSlug)
+  // The permission above only says that the user may read some flags. Which
+  // ones, and which of their fields, is decided when the list is read.
+  const initialFlags = requester?.user
+    ? await fetchInitialFlags(payload, collectionSlug, requester)
+    : undefined
 
-  // Check if user can update feature flags
-  const canUpdateFeatureFlags = permissions?.collections?.[collectionSlug]?.update || false
+  // One answer for the whole collection: the fields of every listed flag are
+  // enabled when the user's `update` rule allows any update, also when that
+  // rule is a query that leaves some flags out. Payload refuses the save for
+  // those. For a query-based rule the permission is an object that holds the
+  // query, so it is reduced to a boolean before it goes to the browser.
+  const canUpdateFeatureFlags = Boolean(permissions?.collections?.[collectionSlug]?.update)
 
   // The plugin records `enableReadOnlyNotice: false` under its key in
   // `config.custom` (src/index.ts). Any other state, including a host that

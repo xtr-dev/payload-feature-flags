@@ -92,6 +92,7 @@
   "peerDependencies": {
     "@payloadcms/next": "^3.56.0",
     "@payloadcms/ui": "^3.56.0",
+    "next": ">=15.2.3",
     "payload": "^3.56.0",
     "react": "^19.1.0"
   },

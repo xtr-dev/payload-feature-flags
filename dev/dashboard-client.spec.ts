@@ -295,23 +295,28 @@ describe('Rollout % field of the dashboard', () => {
 })
 
 describe('the table while the list of flags is loaded again', () => {
-  test('a Rollout % typed while the list loads after the page opens is kept and can be saved', async () => {
+  // The server read the list as this user, under the collection's access
+  // rules, so the dashboard has no reason to ask for it again.
+  test('with the flags the server rendered, no request is sent when the page opens', async () => {
     const api = createApi()
-    api.holdReads = true
     await mount(api)
 
-    // The request the dashboard sends on mount has not been answered yet, and
-    // the flags the server rendered are on the page.
-    expect(container.textContent).not.toContain('Loading feature flags')
-    await type(rolloutField(), '75')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(container.querySelector('table')?.getAttribute('aria-busy')).toBe('false')
+    expect(rolloutField().value).toBe('50')
+  })
 
-    api.holdReads = false
-    api.releaseNext()
+  test('an empty list from the server is taken as the answer and not loaded again', async () => {
+    const api = createApi()
+    root = createRoot(container)
+    await act(async () => {
+      root!.render(dashboard([]))
+    })
     await settle()
 
-    expect(rolloutField().value).toBe('75')
-    await blur(rolloutField())
-    expect(api.patches).toEqual([{ body: { rolloutPercentage: 75 }, url: '/api/feature-flags/3' }])
+    expect(fetch).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('No feature flags yet')
+    expect(api.patches).toEqual([])
   })
 
   test('Refresh keeps the table and a typed Rollout %', async () => {
@@ -337,12 +342,29 @@ describe('the table while the list of flags is loaded again', () => {
     expect(rolloutField().value).toBe('75')
   })
 
-  test('an empty list says that it is loading until the answer is there', async () => {
+  test('Refresh loads the list again', async () => {
+    const api = createApi()
+    await mount(api)
+    api.flag.rolloutPercentage = 20
+
+    const refresh = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Refresh'))!
+    await act(async () => {
+      refresh.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await settle()
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/feature-flags?limit=1000&sort=name')
+    expect(rolloutField().value).toBe('20')
+  })
+
+  // The server passes no list when it could not read the flags.
+  test('without flags from the server the list is loaded when the page opens, and says so until the answer is there', async () => {
     const api = createApi()
     api.holdReads = true
     root = createRoot(container)
     await act(async () => {
-      root!.render(dashboard([]))
+      root!.render(createElement(FeatureFlagsClient, { canUpdate: true, collectionSlug: 'feature-flags' }))
     })
     await settle()
     expect(container.textContent).toContain('Loading feature flags...')

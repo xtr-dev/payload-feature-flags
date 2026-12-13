@@ -59,13 +59,13 @@ The first argument is the flag's name, and a flag that does not exist reads as o
 
 | | |
 | --- | --- |
-| Peer dependencies | `payload`, `@payloadcms/next` and `@payloadcms/ui` ^3.56.0, `react` ^19.1.0 |
+| Peer dependencies | `payload`, `@payloadcms/next` and `@payloadcms/ui` ^3.56.0, `next` >=15.2.3, `react` ^19.1.0 |
 | Node.js | ^18.20.2 or >=20.9.0 |
 | Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
 | Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](#limits-and-caveats). |
 | Environment variables | None |
 
-The plugin does not depend on Next.js directly. The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`, and the plugin's `cache` option ([Caching](#caching)) uses the Next.js data cache.
+The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`. As the collection's list view it reads the visitor's request headers from Next.js. The plugin's `cache` option ([Caching](#caching)) uses the Next.js data cache.
 
 ## Quick start
 
@@ -274,7 +274,7 @@ To let logged-out visitors use the client hooks, choose one of:
 - Turn on the [public endpoint](#public-endpoint) and call the hooks with `source: 'public'`. Visitors can then learn only the on/off state, rollout result and variant of flags they can name.
 - Set `read: () => true`. Visitors can then list every flag with its description, rollout percentage, variant weights, tags and metadata.
 
-The helpers use Payload's Local API with its default `overrideAccess: true`, so they read flags regardless of these rules.
+The helpers use Payload's Local API with its default `overrideAccess: true`, so they read flags regardless of these rules. The [dashboard](#admin-dashboard) follows the rules: it lists the flags the logged-in user may read.
 
 Flags evaluated in the browser are not an authorisation mechanism. The user ID comes from the client, so a visitor can pass any ID and get the matching variant. Enforce anything that must be enforced on the server.
 
@@ -428,7 +428,11 @@ The dashboard is the plugin's own admin page. It shows the flags in one table wi
 
 Ticking or unticking **Enabled** saves at once. A number typed into **Rollout %** is saved when you press Enter or leave the field, and Escape puts the stored number back. The field takes a whole number from 0 to 100. Any other text, such as 150 or 12.5, is not saved: the flag keeps its percentage and a message under the field says so. An emptied field is not saved either and shows the stored number again. A flag without a percentage shows 100, which has the same effect. If a save fails, the dashboard shows the error and the field goes back to the stored number.
 
-The dashboard needs a logged-in user with `read` access to the collection, and editing needs `update` access. For a user without `update` access the checkboxes and the **Rollout %** fields are disabled, and a line above the table reads "Your account can view feature flags but cannot change them." If your admin panel already shows such users a notice of its own, leave the line out with `enableReadOnlyNotice: false`. Payload does not redirect a logged-out visitor of `/admin/feature-flags-overview` to the login, so that visitor gets a notice with a link to the login page, without the navigation. It lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.
+The dashboard needs a logged-in user with `read` access to the collection, and editing needs `update` access. For a user without `update` access the checkboxes and the **Rollout %** fields are disabled, and a line above the table reads "Your account can view feature flags but cannot change them." If your admin panel already shows such users a notice of its own, leave the line out with `enableReadOnlyNotice: false`. Payload does not redirect a logged-out visitor of `/admin/feature-flags-overview` to the login, so that visitor gets a notice with a link to the login page, without the navigation.
+
+The server reads the list as the logged-in user, under the collection's access rules, and the page holds nothing else. If your `read` rule returns a query, for example the flags of the user's team, the user gets the flags that query matches. Fields that field-level `read` access hides from the user are left out. **Refresh** loads the same list again over the REST API. The `update` rule is applied to the collection as a whole: if it returns a query, the fields of every listed flag are enabled, and saving a flag outside the query fails with an access error.
+
+The dashboard lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.
 
 ## Reference
 
