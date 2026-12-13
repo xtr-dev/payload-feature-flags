@@ -85,8 +85,8 @@
     "sharp": "0.35.6",
     "typescript": "5.9.3",
     "vite": "^7.3.8",
-    "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.1.12"
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@payloadcms/next": "^3.56.0",
