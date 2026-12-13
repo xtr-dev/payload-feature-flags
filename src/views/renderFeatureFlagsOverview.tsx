@@ -72,7 +72,7 @@ export type RenderFeatureFlagsOverviewArgs = {
    * Who the flags are read for. Without it the server renders no flags and
    * the dashboard loads them in the browser.
    */
-  requester: FlagsRequester | null | undefined
+  requester?: FlagsRequester | null
   user: unknown
 }
 

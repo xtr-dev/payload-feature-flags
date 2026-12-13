@@ -1,4 +1,4 @@
-import type { AdminViewServerProps, ListViewServerProps, Payload, SanitizedConfig } from 'payload'
+import type { AdminViewServerProps, ListViewServerProps, Payload, SanitizedConfig, Where } from 'payload'
 import type { ReactElement, ReactNode } from 'react'
 
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
@@ -210,7 +210,8 @@ beforeAll(async () => {
                 return true
               }
               if (user?.role === 'member' && user.team) {
-                return { and: [{ team: { equals: user.team } }, { locked: { equals: false } }] }
+                const unlockedOfTeam: Where = { and: [{ team: { equals: user.team } }, { locked: { equals: false } }] }
+                return unlockedOfTeam
               }
               return false
             },
