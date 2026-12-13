@@ -398,33 +398,59 @@ const FeatureFlagsClientComponent = ({
   }, [flags, debouncedSearch, sortField, sortDirection])
 
 
-  // Theme-aware styles
-  const getThemeStyles = () => ({
-    background: 'var(--theme-bg)',
+  // The colours are CSS variables of the admin panel, so they follow its
+  // light and dark theme. Each name has to be one that @payloadcms/ui declares
+  // (dist/scss/colors.scss and app.scss): a reference to an unknown variable
+  // makes the declaration invalid, and the element then takes the inherited
+  // colour without any error. dev/dashboard-styles.spec.ts checks the names.
+  //
+  // Payload has four scales, `elevation` (greys), `success`, `warning` and
+  // `error`, in steps of 50. There is no "info" scale: `success` is Payload's
+  // blue and is what its own informational banners use. In the dark theme the
+  // steps swap ends, so in both themes a low step (100) is a faint tint of
+  // the page background and a high one (800) is readable text on that tint.
+  // A tinted background is therefore a lower step, as in Payload's toasts
+  // (background 100, border 250, text 800), and needs no transparency.
+  const styles = {
     border: 'var(--theme-elevation-150)',
     error: 'var(--theme-error-500)',
+    errorBg: 'var(--theme-error-100)',
+    errorBorder: 'var(--theme-error-250)',
+    errorText: 'var(--theme-error-800)',
     headerBg: 'var(--theme-elevation-100)',
-    info: 'var(--theme-info-500)',
     inputBg: 'var(--theme-elevation-0)',
     inputBorder: 'var(--theme-elevation-250)',
+    link: 'var(--theme-success-600)',
+    noticeBg: 'var(--theme-success-100)',
+    noticeBorder: 'var(--theme-success-250)',
+    noticeText: 'var(--theme-success-800)',
     primary: 'var(--theme-success-500)',
     surface: 'var(--theme-elevation-50)',
     surfaceHover: 'var(--theme-elevation-100)',
     text: 'var(--theme-text)',
-    textMuted: 'var(--theme-text-400)',
-    textSubdued: 'var(--theme-text-600)',
+    textMuted: 'var(--theme-elevation-600)',
     warning: 'var(--theme-warning-500)',
-  })
-
-  const styles = getThemeStyles()
+  }
 
   return (
-    <div style={{
-      maxWidth: '100%',
-      // The side padding is the admin panel's own gutter, so the page lines up
-      // with the header and breadcrumb above it at every screen width.
-      padding: '2rem var(--gutter-h, 2rem)'
-    }}>
+    <>
+    {/* Payload's list view sits 5px lower on screens up to 1024px wide (its
+        `.collection-list` rule). An inline style cannot hold a media query,
+        so this one rule is a style element. */}
+    <style>{'@media (max-width: 1024px) { .feature-flags-dashboard { margin-top: 5px } }'}</style>
+    <div
+      className="feature-flags-dashboard"
+      style={{
+        maxWidth: '100%',
+        // No padding above the heading: Payload's list view has none either,
+        // so the heading stands at the same height as the headings of the
+        // collection lists, both as a page of its own and as the list view of
+        // the flags collection. The side padding is the admin panel's own
+        // gutter, so the page lines up with the header and breadcrumb above it
+        // at every screen width.
+        padding: '0 var(--gutter-h, 2rem) 2rem'
+      }}
+    >
       {/* Header */}
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{
@@ -446,10 +472,10 @@ const FeatureFlagsClientComponent = ({
           <div
             role="alert"
             style={{
-              backgroundColor: styles.info + '20',
-              border: `1px solid ${styles.info}`,
+              backgroundColor: styles.noticeBg,
+              border: `1px solid ${styles.noticeBorder}`,
               borderRadius: '0.5rem',
-              color: styles.info,
+              color: styles.noticeText,
               fontSize: '0.875rem',
               marginBottom: '1rem',
               padding: '0.75rem 1rem'
@@ -494,10 +520,10 @@ const FeatureFlagsClientComponent = ({
             <div
               role="alert"
               style={{
-                backgroundColor: styles.error + '20',
-                border: `1px solid ${styles.error}`,
+                backgroundColor: styles.errorBg,
+                border: `1px solid ${styles.errorBorder}`,
                 borderRadius: '0.5rem',
-                color: styles.error,
+                color: styles.errorText,
                 marginBottom: '1rem',
                 padding: '1rem'
               }}
@@ -717,7 +743,7 @@ const FeatureFlagsClientComponent = ({
                         onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
                         onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
                         style={{
-                          color: styles.info,
+                          color: styles.link,
                           cursor: 'pointer',
                           textDecoration: 'none'
                         }}
@@ -795,9 +821,9 @@ const FeatureFlagsClientComponent = ({
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem' }}>
                           {flag.tags.map((t, i) => (
                             <span key={i} style={{
-                              backgroundColor: styles.info + '20',
+                              backgroundColor: styles.noticeBg,
                               borderRadius: '0.25rem',
-                              color: styles.info,
+                              color: styles.noticeText,
                               fontSize: '0.75rem',
                               padding: '0.125rem 0.5rem'
                             }}>
@@ -849,6 +875,7 @@ const FeatureFlagsClientComponent = ({
         </>
       )}
     </div>
+    </>
   )
 }
 
