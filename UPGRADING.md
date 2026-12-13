@@ -2,7 +2,7 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
-## Unreleased
+## To 0.6.0
 
 Upgrade if `read` access to your flags collection depends on the user: a rule in `collectionOverrides.access.read` that returns a query, or field-level `read` access on a field of the collection. Otherwise there is nothing to change in an app that has Payload's admin panel.
 
