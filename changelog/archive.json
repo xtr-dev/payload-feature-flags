@@ -3,6 +3,65 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.2.0",
+      "date": "2026-11-26",
+      "commit": "e74fbe5",
+      "breaking": true,
+      "groups": {
+        "breaking": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "bucket rollouts and variants per flag and treat rolloutPercentage 0 as nobody (#54)",
+            "commit": "e74fbe5",
+            "hash": "e74fbe548ab90a0012bcf5728df09203ff897a65",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "bucket rollouts and variants per flag and treat rolloutPercentage 0 as nobody (#54)",
+            "commit": "e74fbe5",
+            "hash": "e74fbe548ab90a0012bcf5728df09203ff897a65",
+            "breaking": true,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": "views",
+            "description": "render /admin/feature-flags-overview as a root view (Payload 3.56 to 3.94) (#40)",
+            "commit": "3096620",
+            "hash": "3096620ad9ecca1ed2ed16b1b73682951344b4db",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": "cache",
+            "description": "pass an immediate-expiry profile to revalidateTag (#55)",
+            "commit": "418f163",
+            "hash": "418f1638ee3d5fe958729a946d8109cfd62584af",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "build",
+            "scope": "lint",
+            "description": "add @eslint/js so pnpm lint runs (#56)",
+            "commit": "bc18625",
+            "hash": "bc1862515f7983e7b66ce380d032a9560bd52d52",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.1.0",
       "date": "2026-11-25",
       "commit": "b15670d",

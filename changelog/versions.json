@@ -3,6 +3,110 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.8.0",
+      "date": "2026-12-14",
+      "commit": "ba9224d",
+      "breaking": true,
+      "groups": {
+        "breaking": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "require Node.js ^22.23.5, ^24.22.3 or >=26.13.1 (#113)",
+            "commit": "bcf4aef",
+            "hash": "bcf4aef03636ace21f0b38cde27b3a14db28b6b6",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "features": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "add an /mcp entry point with tools for the Payload MCP plugin (#116)",
+            "commit": "900d16f",
+            "hash": "900d16f633b2e965c4fce7854d799bb241c8e55a",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "require Node.js ^22.23.5, ^24.22.3 or >=26.13.1 (#113)",
+            "commit": "bcf4aef",
+            "hash": "bcf4aef03636ace21f0b38cde27b3a14db28b6b6",
+            "breaking": true,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name the 0.8.0 section in the upgrade guide (#117)",
+            "commit": "ba9224d",
+            "hash": "ba9224de4e2fd0361de1e45114f4f4388e907ee0",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "build",
+            "scope": "deps-dev",
+            "description": "bump @types/node from 22.20.7 to 22.20.8 in the development group across 1 directory (#112)",
+            "commit": "a77d296",
+            "hash": "a77d296d9693a2c3e8ea68913868e2e6e1f7d72a",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "chore",
+            "scope": "deps-dev",
+            "description": "move to vitest 5 and vite-tsconfig-paths 6 (#115)",
+            "commit": "9c98f98",
+            "hash": "9c98f98a12afd1c0a9e07f006b542b7a54d252dc",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "build",
+            "scope": "deps",
+            "description": "bump the actions group across 1 directory with 3 updates (#99)",
+            "commit": "fd16827",
+            "hash": "fd168278c14a2faa62790cb08eaa0540ca2dde13",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "ci",
+            "scope": null,
+            "description": "ignore majors that Dependabot cannot land yet (#111)",
+            "commit": "8568b6c",
+            "hash": "8568b6c069083fb624190ceab03ad5706e3e69a8",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "build",
+            "scope": "deps-dev",
+            "description": "bump cross-env from 7.0.3 to 10.1.0 (#106)",
+            "commit": "671cd64",
+            "hash": "671cd64ddf813965e89632e412bac2c75ac83ac8",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "build",
+            "scope": "deps-dev",
+            "description": "bump the development group across 1 directory with 8 updates (#110)",
+            "commit": "7eaa8c4",
+            "hash": "7eaa8c44d770edd2ccc2443c3c12a2894d10de76",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-13",
       "commit": "94c7873",
@@ -582,65 +686,6 @@
             "description": "check the plugin preserves host collections, views and endpoints (#37)",
             "commit": "48cb0b7",
             "hash": "48cb0b7fa4a6d44afbfcb3499faf845b7ea31037",
-            "breaking": false,
-            "notes": []
-          }
-        ]
-      }
-    },
-    {
-      "version": "0.2.0",
-      "date": "2026-11-26",
-      "commit": "e74fbe5",
-      "breaking": true,
-      "groups": {
-        "breaking": [
-          {
-            "type": "fix",
-            "scope": null,
-            "description": "bucket rollouts and variants per flag and treat rolloutPercentage 0 as nobody (#54)",
-            "commit": "e74fbe5",
-            "hash": "e74fbe548ab90a0012bcf5728df09203ff897a65",
-            "breaking": true,
-            "notes": []
-          }
-        ],
-        "fixes": [
-          {
-            "type": "fix",
-            "scope": null,
-            "description": "bucket rollouts and variants per flag and treat rolloutPercentage 0 as nobody (#54)",
-            "commit": "e74fbe5",
-            "hash": "e74fbe548ab90a0012bcf5728df09203ff897a65",
-            "breaking": true,
-            "notes": []
-          },
-          {
-            "type": "fix",
-            "scope": "views",
-            "description": "render /admin/feature-flags-overview as a root view (Payload 3.56 to 3.94) (#40)",
-            "commit": "3096620",
-            "hash": "3096620ad9ecca1ed2ed16b1b73682951344b4db",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "fix",
-            "scope": "cache",
-            "description": "pass an immediate-expiry profile to revalidateTag (#55)",
-            "commit": "418f163",
-            "hash": "418f1638ee3d5fe958729a946d8109cfd62584af",
-            "breaking": false,
-            "notes": []
-          }
-        ],
-        "other": [
-          {
-            "type": "build",
-            "scope": "lint",
-            "description": "add @eslint/js so pnpm lint runs (#56)",
-            "commit": "bc18625",
-            "hash": "bc1862515f7983e7b66ce380d032a9560bd52d52",
             "breaking": false,
             "notes": []
           }

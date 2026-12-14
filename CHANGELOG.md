@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.8.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.7.0...v0.8.0) - 2026-12-14
+
+### Breaking
+- require Node.js ^22.23.5, ^24.22.3 or >=26.13.1 ([#113](https://github.com/xtr-dev/payload-feature-flags/issues/113)) ([bcf4aef](https://github.com/xtr-dev/payload-feature-flags/commit/bcf4aef03636ace21f0b38cde27b3a14db28b6b6))
+
+### Features
+- add an /mcp entry point with tools for the Payload MCP plugin ([#116](https://github.com/xtr-dev/payload-feature-flags/issues/116)) ([900d16f](https://github.com/xtr-dev/payload-feature-flags/commit/900d16f633b2e965c4fce7854d799bb241c8e55a))
+
+### Other
+- name the 0.8.0 section in the upgrade guide ([#117](https://github.com/xtr-dev/payload-feature-flags/issues/117)) ([ba9224d](https://github.com/xtr-dev/payload-feature-flags/commit/ba9224de4e2fd0361de1e45114f4f4388e907ee0))
+- **deps-dev:** bump @types/node from 22.20.7 to 22.20.8 in the development group across 1 directory ([#112](https://github.com/xtr-dev/payload-feature-flags/issues/112)) ([a77d296](https://github.com/xtr-dev/payload-feature-flags/commit/a77d296d9693a2c3e8ea68913868e2e6e1f7d72a))
+- **deps-dev:** move to vitest 5 and vite-tsconfig-paths 6 ([#115](https://github.com/xtr-dev/payload-feature-flags/issues/115)) ([9c98f98](https://github.com/xtr-dev/payload-feature-flags/commit/9c98f98a12afd1c0a9e07f006b542b7a54d252dc))
+- **deps:** bump the actions group across 1 directory with 3 updates ([#99](https://github.com/xtr-dev/payload-feature-flags/issues/99)) ([fd16827](https://github.com/xtr-dev/payload-feature-flags/commit/fd168278c14a2faa62790cb08eaa0540ca2dde13))
+- ignore majors that Dependabot cannot land yet ([#111](https://github.com/xtr-dev/payload-feature-flags/issues/111)) ([8568b6c](https://github.com/xtr-dev/payload-feature-flags/commit/8568b6c069083fb624190ceab03ad5706e3e69a8))
+- **deps-dev:** bump cross-env from 7.0.3 to 10.1.0 ([#106](https://github.com/xtr-dev/payload-feature-flags/issues/106)) ([671cd64](https://github.com/xtr-dev/payload-feature-flags/commit/671cd64ddf813965e89632e412bac2c75ac83ac8))
+- **deps-dev:** bump the development group across 1 directory with 8 updates ([#110](https://github.com/xtr-dev/payload-feature-flags/issues/110)) ([7eaa8c4](https://github.com/xtr-dev/payload-feature-flags/commit/7eaa8c44d770edd2ccc2443c3c12a2894d10de76))
+
 ## [0.7.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.6.0...v0.7.0) - 2026-12-13
 
 ### Breaking
