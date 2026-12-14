@@ -11,11 +11,18 @@
 
 With `cache` on, the plugin appends `afterChange` and `afterDelete` hooks to the collection, after your own, that clear the whole cache. A flag changed through Payload in the same server process shows on the next request.
 
-Changes those hooks cannot see stay cached until `revalidate` runs out. That covers direct database writes and writes from another process or server instance, such as the Payload CLI, a seed script or a second app instance. With several instances and the default settings, turning a flag off can take up to 60 seconds to reach the other instances. Use `revalidate: false` only when every change goes through Payload in the same process, or clear the tag yourself with `revalidateTag('payload-feature-flags', { expire: 0 })` on Next.js 16 or `revalidateTag('payload-feature-flags')` on Next.js 15.
+Changes those hooks cannot see stay cached until `revalidate` runs out. That covers direct database writes and writes from another process or server instance, such as the Payload CLI, a seed script or a second app instance. With several instances and the default settings, turning a flag off can take up to 60 seconds to reach the other instances.
 
-A script that changes flags while the site is running, such as a seed or `payload run` against the live database, is one of those writes from another process. The script's process has no Next.js cache, so it clears nothing, and the running server keeps its cached flags for up to `revalidate` seconds. The script logs one line about this at debug level, which Payload's default log level hides. If the change has to show sooner, restart the server, or give the site a route handler that calls `revalidateTag` with the cache tag and request that route from the script.
+Use `revalidate: false` only when every change goes through Payload in the same process, or clear the tag yourself with `revalidateTag('payload-feature-flags', { expire: 0 })` on Next.js 16 or `revalidateTag('payload-feature-flags')` on Next.js 15.
 
-Only the helpers use the cache. The public endpoint, the client hooks and the dashboard always read current data. Outside a Next.js server, for example in a standalone script, `cache: true` has no effect and lookups read the database. Next.js marks `unstable_cache` as unstable, so its behaviour can change between Next.js versions. The plugin is tested with Next.js 16.4.
+A script that changes flags while the site is running, such as a seed or `payload run` against the live database, is one of those writes from another process. The script's process has no Next.js cache, so it clears nothing, and the running server keeps its cached flags for up to `revalidate` seconds. The script logs one line about this at debug level, which Payload's default log level hides. If the change has to show sooner, do one of these:
+
+- Restart the server.
+- Give the site a route handler that calls `revalidateTag` with the cache tag, and request that route from the script.
+
+Only the helpers use the cache. The public endpoint, the client hooks and the dashboard always read current data. Outside a Next.js server, for example in a standalone script, `cache: true` has no effect and lookups read the database.
+
+Next.js marks `unstable_cache` as unstable, so its behaviour can change between Next.js versions. The plugin is tested with Next.js 16.4.
 
 ## A custom store
 

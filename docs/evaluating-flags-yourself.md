@@ -23,11 +23,15 @@ Neither function looks at `enabled`, which is why the example checks it first. N
 
 An empty `userId` means that there is no user, as it does for the helpers, the hooks and the public endpoint. [The user ID](evaluation.md#the-user-id) says which values count as an ID.
 
-`isUserInRolloutBucket` reads a string that holds only a number, such as `'20'` or `' 12.5 '`, as that number. For any other value that is not a number, `null` or `undefined` it returns `false` for every user: `'abc'`, `'20%'`, an empty string, `NaN`, a boolean, an object or an array. Payload returns the field as a number or `null` (on Postgres also `NaN`, for a flag saved from text by version 0.4.0 or earlier), so this mostly matters for a percentage from another source.
+`isUserInRolloutBucket` reads a string that holds only a number, such as `'20'` or `' 12.5 '`, as that number. For any other value that is not a number, `null` or `undefined` it returns `false` for every user: `'abc'`, `'20%'`, an empty string, `NaN`, a boolean, an object or an array.
+
+Payload returns the field as a number or `null` (on Postgres also `NaN`, for a flag saved from text by version 0.4.0 or earlier), so this mostly matters for a percentage from another source.
 
 ## Document types
 
-`FeatureFlagDocument`, exported from `@xtr-dev/payload-feature-flags`, is a document as Payload stores and returns it (`payload.find`, the REST API, collection hooks). It has the fields of the [`FeatureFlag`](reference.md#types) type plus `id`, `createdAt` and `updatedAt`, and its array rows carry an `id`. An empty optional field is `null` on SQLite and Postgres. On MongoDB a field that was never set is missing from the document. `doc.rolloutPercentage ?? 100` covers both.
+`FeatureFlagDocument`, exported from `@xtr-dev/payload-feature-flags`, is a document as Payload stores and returns it (`payload.find`, the REST API, collection hooks). It has the fields of the [`FeatureFlag`](reference.md#types) type plus `id`, `createdAt` and `updatedAt`, and its array rows carry an `id`.
+
+An empty optional field is `null` on SQLite and Postgres. On MongoDB a field that was never set is missing from the document. `doc.rolloutPercentage ?? 100` covers both.
 
 Neither type includes fields added through `collectionOverrides.fields`. For those, use the type Payload generates for the collection in your `payload-types.ts`. With the default slug that type is also called `FeatureFlag`, so rename one of the two when a file imports both (`import type { FeatureFlag as FlagDocument } from './payload-types'`). The generated type is assignable to `FeatureFlagDocument`.
 

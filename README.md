@@ -19,7 +19,11 @@ The plugin does not record which user saw which variant, so it has no analytics 
 
 ## Live demo
 
-[Kiln](https://kiln.xtr.dev/) is a demo site for a made-up ceramics studio, built on Payload with this plugin and five other xtr-dev plugins. Flags pick one of two variants of the hero on the [homepage](https://kiln.xtr.dev/) (60/40), switch [/gift-cards](https://kiln.xtr.dev/gift-cards) and [/shop](https://kiln.xtr.dev/shop) on and off, show a banner on the shop and roll a new booking form out to half of the members. The flag panel on [/showcase#feature-flags](https://kiln.xtr.dev/showcase#feature-flags) shows what was decided for your browser and lets you preview the other hero variant. Kiln records views and clicks itself for an experiment results page in its admin panel; that page is part of the site, not of this plugin. The plugin is configured in [`src/plugins/featureFlags.ts`](https://github.com/xtr-dev/payload-showcase/blob/main/src/plugins/featureFlags.ts).
+[Kiln](https://kiln.xtr.dev/) is a demo site for a made-up ceramics studio, built on Payload with this plugin and five other xtr-dev plugins. Flags pick one of two variants of the hero on the [homepage](https://kiln.xtr.dev/) (60/40), switch [/gift-cards](https://kiln.xtr.dev/gift-cards) and [/shop](https://kiln.xtr.dev/shop) on and off, show a banner on the shop and roll a new booking form out to half of the members.
+
+The flag panel on [/showcase#feature-flags](https://kiln.xtr.dev/showcase#feature-flags) shows what was decided for your browser and lets you preview the other hero variant.
+
+Kiln records views and clicks itself for an experiment results page in its admin panel; that page is part of the site, not of this plugin. The plugin is configured in [`src/plugins/featureFlags.ts`](https://github.com/xtr-dev/payload-showcase/blob/main/src/plugins/featureFlags.ts).
 
 ## Requirements
 
