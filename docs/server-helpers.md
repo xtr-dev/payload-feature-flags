@@ -12,7 +12,7 @@ const inRollout = await isUserInRollout('new-checkout', userId, payload)
 const variant = await getUserVariant('new-checkout', userId, payload)
 ```
 
-The first argument is the flag's name, and a flag that does not exist reads as off. `payload` is your Payload instance. `userId` is any string that stays the same for one user, such as a user ID or a cookie value. `/rsc` is the server entry point: its functions, called helpers below, work wherever you have a Payload instance, not only in React Server Components.
+The first argument is the flag's name, and a flag that does not exist reads as off. `payload` is your Payload instance. `userId` is any string that stays the same for one user, such as a user ID or a cookie value. The functions of the `/rsc` server entry point, called helpers on these pages, work wherever you have a Payload instance, not only in React Server Components.
 
 The helpers are exported from `@xtr-dev/payload-feature-flags/rsc` and take the Payload instance as their last argument. They work in server components, route handlers, server actions, Payload hooks and scripts. They find the collection through the plugin's config, so a slug changed with [`collectionOverrides.slug`](reference.md#plugin-options) needs no extra argument.
 
@@ -35,11 +35,11 @@ const flag = await getFeatureFlag('new-checkout', payload)
 const metadata = flag?.variants?.find((v) => v.name === variant)?.metadata
 ```
 
-Every helper that takes a flag name looks the flag up through `getFeatureFlag`, which is wrapped in React `cache()`. While React renders server components, all helper calls for one flag name in one request share one database read, so the two calls above cost one read. Elsewhere (route handlers, scripts) every call reads the database, unless you turn on [caching](custom-cache.md). The lookup uses the unique index on `name`.
+Every helper that takes a flag name looks the flag up through `getFeatureFlag`, which the plugin wraps in React `cache()`. While React renders server components, all helper calls for one flag name in one request share one database read, so the two calls above cost one read. Elsewhere (route handlers, scripts) every call reads the database, unless you turn on [caching](custom-cache.md). The lookup uses the unique index on `name`.
 
 ## Static rendering
 
-The helpers read the database and call none of the Next.js APIs that make a route dynamic. A page that only calls `getPayload` and a helper is prerendered by `next build`, which reads the flag from the database during the build, and is served as static HTML:
+The helpers read the database and call none of the Next.js APIs that make a route dynamic. `next build` prerenders a page that only calls `getPayload` and a helper. The build reads the flag from the database, and Next.js then serves the page as static HTML:
 
 - Without the `cache` option, the page keeps the value the flag had at build time until the next build.
 - With `cache: true`, Next.js regenerates the page when a flag changes through Payload in the same server instance, and at least every `revalidate` seconds (60 by default). See [Caching](custom-cache.md).

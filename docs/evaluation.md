@@ -50,11 +50,11 @@ Any other string is an ID, including one that holds only spaces, and it is hashe
 
 A bucket is a number from 0 to 99 that the plugin derives from the flag name and the user ID with a fixed hash (FNV-1a followed by the MurmurHash3 finalizer). The helpers, the public endpoint and the client hooks share this code, so they give the same answer for the same flag and user.
 
-Within one version of the plugin the bucket depends on the flag name and the user ID only. Across versions nothing guarantees it: the hash changed once, in 0.2.0, which gave every user a new bucket, and no test fixes the bucket values. Read [UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) before you upgrade while an experiment runs.
+Within one version of the plugin the bucket depends on the flag name and the user ID only. Across versions the bucket can change. The hash changed once, in 0.2.0, which gave every user a new bucket, and no test pins the bucket values. Read [UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) before you upgrade while an experiment runs.
 
 - A user is inside the rollout when their rollout bucket is below `rolloutPercentage`. Raising the percentage from 10 to 20 keeps the first 10% in and adds more users. Lowering it removes users.
 - Each flag has its own buckets, and the variant bucket uses a different hash key from the rollout bucket. Being in one flag's rollout says nothing about another flag, or about the variant.
-- Variants are picked by walking the list in order and adding up weights. With `two-step: 50, one-page: 50`, buckets 0 to 49 get `two-step` and 50 to 99 get `one-page`. Changing weights or reordering variants moves the boundaries, so some users change variant.
+- The plugin picks a variant by walking the list in order and adding up weights. With `two-step: 50, one-page: 50`, buckets 0 to 49 get `two-step` and 50 to 99 get `one-page`. Changing weights or reordering variants moves the boundaries, so some users change variant.
 - When the weights total less than 100, users in the remaining buckets get the first variant: with weights `30` and `30`, `two-step` gets 70% of users. Saving a flag whose weights total more than 100, or with a negative weight, fails with a validation error.
 - Buckets are whole numbers, so a fraction rounds up: a percentage of 12.5 covers buckets 0 to 12, which is 13%.
 - Renaming a flag gives every user a new bucket.

@@ -2,7 +2,7 @@
 
 This example continues with the `new-checkout` flag from the quick start. It gives 20% of users a new checkout and splits those users evenly over two layouts of it, `two-step` and `one-page`. Everyone else keeps the current checkout.
 
-1. In the admin panel, open the `new-checkout` flag and tick **Enabled**. **Rollout Percentage** and **Variants** are shown while it is ticked. Set **Rollout Percentage** to `20`.
+1. In the admin panel, open the `new-checkout` flag and tick **Enabled**. The form shows **Rollout Percentage** and **Variants** only while **Enabled** is ticked. Set **Rollout Percentage** to `20`.
 2. Under **Variants**, add `two-step` with weight `50` and `one-page` with weight `50`, and save. Weights are percentages and may total at most 100.
 
    <p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flag-edit-rollout-variants.png" width="820" alt="The edit form of the new-checkout flag: Enabled ticked, Rollout Percentage set to 20, and two variants, two-step and one-page, each with weight 50."></p>

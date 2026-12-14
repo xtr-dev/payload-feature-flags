@@ -7,12 +7,12 @@ What to change in your app for each version with breaking changes, newest first.
 A new entry point, `@xtr-dev/payload-feature-flags/mcp`, makes the flags usable through `@payloadcms/plugin-mcp`. It is an addition: nothing changes for an app that does not import it.
 
 - `@payloadcms/plugin-mcp` (`^3.88.0`) and `zod` (`^3.25.0 || ^4.0.0`) are optional peer dependencies. Install them only when you import `/mcp`. A package manager does not ask for them otherwise, and the other entry points do not load them.
-- Without options the entry point offers read tools only. Tools that change a flag are added with `featureFlagsMcp({ write: true })`.
+- Without options the entry point offers read tools only. `featureFlagsMcp({ write: true })` adds tools that change a flag.
 - [Setup](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md#setup) in docs/mcp.md shows the configuration.
 
 Node.js 18 and 20 are no longer supported. `engines.node` was `^18.20.2 || >=20.9.0` and is now `^22.23.5 || ^24.22.3 || >=26.13.1`: Node.js 22 from 22.23.5, Node.js 24 from 24.22.3, or 26.13.1 and newer. It is the range Payload 3.94.2 declares, the version the plugin's tests run on. This affects you if your project runs on Node.js 18 or 20, or on an older release of 22 or 24 (`node --version` shows it).
 
-- What you see: on a Node.js outside the range, npm prints `npm warn EBADENGINE Unsupported engine` for the package and installs it anyway, and pnpm installs it without a message. With `engine-strict` set, both refuse to install: npm with `EBADENGINE`, pnpm with `ERR_PNPM_UNSUPPORTED_ENGINE`. No code was changed for this, so nothing new fails at run time.
+- What you see: on a Node.js outside the range, npm prints `npm warn EBADENGINE Unsupported engine` for the package and installs it anyway, and pnpm installs it without a message. With `engine-strict` set, both refuse to install: npm with `EBADENGINE`, pnpm with `ERR_PNPM_UNSUPPORTED_ENGINE`. The plugin's code did not change for this, so nothing new fails at run time.
 - What to do: move the project to a Node.js release in the range. If you cannot yet, stay on 0.7.0, the last version that declares the old range.
 - Why: the plugin is developed and tested against Payload 3.94.2, which needs this range itself, and no CI job runs the plugin on Node.js 18 or 20. The old range promised versions that nothing checked.
 - For an older Payload this is stricter than Payload's own requirement. The plugin still accepts `payload` `^3.56.0`, and Payload up to 3.90 declares `^18.20.2 || >=20.9.0` (3.91: `>=20.18.1`; 3.92 and 3.93: `^22.23.4 || >=24.22.1`). A project on such a Payload and on Node.js 20 satisfies Payload but not this package, and gets the engines message above from the plugin alone.
@@ -38,7 +38,7 @@ Upgrade if `read` access to your flags collection depends on the user: a rule in
   Logged-out visitors and users whose `read` rule returns `false` got a notice without flags, and the REST and GraphQL APIs applied the rules all along.
 
   The dashboard now reads the list as the logged-in user with the access rules applied. If your `read` rule returns `true` or `false` only and no field has `read` access of its own, no user saw anything they could not also read over the API.
-- The access rules of the flags collection now also run when the dashboard is rendered on the server. They receive a new request with the visitor's headers and the logged-in user. Its `url` and `query` are not those of the page.
+- The access rules of the flags collection now also run when the server renders the dashboard. They receive a new request with the visitor's headers and the logged-in user. Its `url` and `query` are not those of the page.
 - The dashboard sends no request for the list when it opens, because the server's list is already the user's own. **Refresh** still loads it.
 - `next` is a peer dependency, `>=15.2.3`. The list view reads the visitor's request headers from Next.js. An app with Payload's admin panel has `next` installed already.
 - `@payloadcms/next` is a peer dependency, `^3.56.0` like `payload` and `@payloadcms/ui`. The admin panel is that package, so an app with the panel has it installed already. A package manager that checks peer dependencies reports it as missing only in an app without `@payloadcms/next`.
@@ -73,7 +73,7 @@ A rollout percentage that is not a number no longer opens a flag to every user.
 
 - Saving a flag with a `rolloutPercentage` that is not a number fails with a validation error. Up to 0.4.0 a request such as `PATCH` with `rolloutPercentage: "abc"` succeeded: SQLite stored an empty percentage, which opens the flag to every user, and Postgres stored `NaN`. Numbers, numeric strings such as `"20"` and an empty value are accepted as before.
 - `isUserInRolloutBucket` reads a numeric string as its number, and returns `false` for any other value that is not a number, `null` or `undefined`. Up to 0.4.0 it returned `true` for every user in both cases, so `isUserInRolloutBucket(name, userId, '20')` included everyone and now includes 20%. `null` and `undefined` still mean everyone.
-- Flags that already hold a percentage saved from text are not repaired, so set their percentage again:
+- The upgrade does not repair flags that already hold a percentage saved from text, so set their percentage again:
   - On SQLite the percentage is empty and the flag keeps reaching every user. Such a flag cannot be told apart from one whose percentage was cleared on purpose.
   - On Postgres the percentage is `NaN` (`SELECT name FROM feature_flags WHERE rollout_percentage = 'NaN'` lists them, with your own table name if you changed the slug). `isUserInRollout` and the public endpoint now answer `false` for these flags where they answered `true` before. The REST API returns `NaN` as `null`, so `useRolloutCheck` without `source: 'public'` still answers `true`. The flag can still be switched on and off while it holds `NaN`.
 

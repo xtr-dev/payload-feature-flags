@@ -7,7 +7,7 @@ The plugin's default access rules for the collection are:
 | `create`, `update`, `delete` | A logged-in user of the admin auth collection: the collection named in Payload's `admin.user`, which is `users` unless you changed it. |
 | `read` | Any logged-in user of any auth collection. This is Payload's own default. |
 
-Every user of the admin auth collection can change flags, whatever role fields you gave that collection. Users of other auth collections, such as customers or members, can read whole flags but get `403 Forbidden` on writes. Logged-out visitors cannot read flags over the REST or GraphQL API. The [client hooks](client-hooks.md) read the REST API unless you tell them otherwise, so for a logged-out visitor they return an error and every flag reads as off.
+Every user of the admin auth collection can change flags, whatever role fields you gave that collection. Users of other auth collections, such as customers or members, can read whole flags but get `403 Forbidden` on writes. Logged-out visitors cannot read flags over the REST or GraphQL API. By default the [client hooks](client-hooks.md) read the REST API, so for a logged-out visitor they return an error and every flag reads as off.
 
 Set your own rules through the `collectionOverrides.access` plugin option. Operations you leave out keep the plugin's defaults.
 

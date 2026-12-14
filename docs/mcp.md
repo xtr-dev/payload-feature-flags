@@ -65,7 +65,7 @@ featureFlagsMcp({ write: ['setEnabled', 'setRollout'] })
 | `featureFlags_setRollout` | Sets the rollout percentage of one flag, 0 to 100. |
 | `featureFlags_setVariants` | Replaces the variants of one flag. The weights may total at most 100. |
 
-Before you turn them on: the MCP plugin ticks every custom tool on an API key by default. A write tool you add is available to every key created afterwards, and also to the keys that already exist, until someone unticks its box on that key. Open your keys after adding a write tool. Whether a call then succeeds is decided by the collection's `update` access for the key's owner.
+Before you turn them on: the MCP plugin ticks every custom tool on an API key by default. A write tool you add is available to every key created afterwards, and also to the keys that already exist, until someone unticks its box on that key. Open your keys after adding a write tool. The collection's `update` access for the key's owner then decides whether a call succeeds.
 
 The MCP plugin's general tools for the collection, `updateFeatureFlags`, `createFeatureFlags` and `deleteFeatureFlags`, are off as well. `updateFeatureFlags` takes any field and also a query, and then changes every flag that the query matches in one call, so prefer the three tools above for a model. To offer a general tool anyway, name it: `featureFlagsMcp({ operations: { update: true } })`. Their boxes on a key start unticked.
 
@@ -107,7 +107,7 @@ featureFlagsMcp({
 
 A tool or operation that is not offered has no checkbox on the API keys.
 
-With the defaults nothing can change a flag over MCP. Each thing that can is asked for by name: a write tool through `write`, a general collection tool through `operations`. The two are independent. `write: true` does not offer `updateFeatureFlags`.
+With the defaults nothing can change a flag over MCP. You turn on each way to change one by name: a write tool through `write`, a general collection tool through `operations`. The two are independent. `write: true` does not offer `updateFeatureFlags`.
 
 `updateFeatureFlags` is off by default for a reason of its own. It accepts every field of the collection and a `where` query, and with a query it updates all matching flags in one call. A model that means to switch one flag off can switch many. The write tools take one flag name and change one field.
 
@@ -145,7 +145,7 @@ By default every logged-in user may read flags and only users of the admin colle
 The MCP plugin stores, per API key, a checkbox for each collection operation and each tool. It registers only the ticked ones for a request with that key, so an unticked tool is missing from `tools/list` and a call to it fails with `Tool featureFlags_setEnabled not found`.
 
 - The box of every `featureFlags_...` tool starts ticked. That is the MCP plugin's default for all custom tools, and it holds for the write tools as well.
-- It also holds for keys that existed before you added the tools. In a test on SQLite, Postgres and MongoDB, a key created before `featureFlagsMcp({ write: true })` was added to the config listed all six tools after the restart, without anyone editing the key. The SQL databases were updated by Payload's development schema push. A migration was not tested.
+- It also holds for keys that existed before you added the tools. In a test on SQLite, Postgres and MongoDB, a key created before `featureFlagsMcp({ write: true })` was added to the config listed all six tools after the restart, without anyone editing the key. Payload's development schema push updated the SQL databases. A migration was not tested.
 - The boxes of the collection's operations (**Find**, **Update**, ...) start unticked, on new and on existing keys.
 - A key with nothing ticked gets `Method not found` for `tools/list`, not an empty list.
 
@@ -205,7 +205,7 @@ Each changes one field of one flag and returns the flag after the change with th
 
 - When the flag already has the value, nothing is saved, the collection's hooks do not run, and the answer is `{"changed":false,"flag":{...}}`.
 - `featureFlags_setRollout` does not switch a flag on, and has no way to empty the percentage. 100 has the same effect as empty.
-- `featureFlags_setVariants` replaces the whole list. A variant that keeps its name keeps its stored `metadata`, and an empty list removes all variants. Weights that total more than 100 are refused with the collection's own message, also for a flag that is switched off.
+- `featureFlags_setVariants` replaces the whole list. A variant that keeps its name keeps its stored `metadata`, and an empty list removes all variants. The collection refuses weights that total more than 100 with its own message, also for a flag that is switched off.
 - With `enableRollouts: false` or `enableVariants: false` the matching tool answers with the error `unsupported`.
 
 ### Error codes
