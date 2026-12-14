@@ -16,7 +16,9 @@ All options are optional.
 | `collectionOverrides` | `CollectionOverrides` | | Changes to the collection, such as its slug, fields and access rules. |
 | `disabled` | `boolean` | `false` | Does not turn flags off. Leaves out the plugin's admin pages and the public endpoint, and keeps the collection. |
 
-`disabled: true` does not turn flags off. To turn a flag off, untick **Enabled** on it. The option leaves out the `/admin/feature-flags-overview` page, the custom list view and the public endpoint, and keeps the collection. The helpers, the client hooks with `source: 'collection'` and the cache keep working, and the database schema stays the same, so no migration is needed. Taking the plugin out of `plugins` would instead remove the collection from the schema.
+`disabled: true` does not turn flags off. To turn a flag off, untick **Enabled** on it. The option leaves out the `/admin/feature-flags-overview` page, the custom list view and the public endpoint, and keeps the collection.
+
+The helpers, the client hooks with `source: 'collection'` and the cache keep working, and the database schema stays the same, so no migration is needed. Taking the plugin out of `plugins` would instead remove the collection from the schema.
 
 Changing `enableRollouts`, `enableVariants`, the slug or the fields changes the database schema, so Postgres and SQLite need a new migration.
 

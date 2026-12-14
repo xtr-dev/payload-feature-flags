@@ -17,7 +17,9 @@ export function CheckoutLink({ userId }: { userId: string }) {
 }
 ```
 
-Each hook call sends its own request when the component mounts, so the example above sends two. The hooks do not share results or poll, and they use the REST API, not GraphQL. Nothing is fetched during server rendering: the first render always has `loading: true` and the flag off. The plugin has no provider for handing server-evaluated flags to the hooks. To avoid the flash, evaluate the flag in a server component and pass the result down as a prop.
+Each hook call sends its own request when the component mounts, so the example above sends two. The hooks do not share results or poll, and they use the REST API, not GraphQL.
+
+Nothing is fetched during server rendering: the first render always has `loading: true` and the flag off. The plugin has no provider for handing server-evaluated flags to the hooks. To avoid the flash, evaluate the flag in a server component and pass the result down as a prop.
 
 Every hook returns `loading` and `error` (a message string or `null`) next to the fields below, and takes [`options`](#hook-options) as its last argument.
 

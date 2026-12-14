@@ -1,6 +1,8 @@
 # How a flag is evaluated
 
-A flag has an on/off state, an optional rollout percentage, which is the share of users who get the flag, and optional variants. A variant is a named alternative with a weight, such as `two-step` and `one-page` for a checkout. The plugin assigns users to rollouts and variants by hashing the flag name and a user ID you pass, so the same user always gets the same result. You read flags with server functions, or with React hooks in client components, and the plugin adds a dashboard page to the admin panel.
+A flag has an on/off state, an optional rollout percentage, which is the share of users who get the flag, and optional variants. A variant is a named alternative with a weight, such as `two-step` and `one-page` for a checkout. The plugin assigns users to rollouts and variants by hashing the flag name and a user ID you pass, so the same user always gets the same result.
+
+You read flags with server functions, or with React hooks in client components, and the plugin adds a dashboard page to the admin panel.
 
 A flag has three independent parts:
 
@@ -30,13 +32,17 @@ Each helper and hook looks at a different combination of the parts, so pick the 
 | Enabled, rollout 0 | `true` | `false` | a variant, or `null` when the flag has none |
 | Enabled, called without a user ID | `true` | `false`, also when the rollout is empty or 100 | `null` |
 
-The helpers never throw. A failed lookup is logged with `console.error` and then reads the same as a flag that is off, so a database outage turns every flag off. The helpers take no default value, and a missing flag cannot be told apart from a failed lookup. For a flag that guards existing behaviour, choose the name so that off is the safe state: with a flag named `legacy-export`, an outage removes the export, and with `disable-legacy-export` the export stays.
+The helpers never throw. A failed lookup is logged with `console.error` and then reads the same as a flag that is off, so a database outage turns every flag off.
+
+The helpers take no default value, and a missing flag cannot be told apart from a failed lookup. For a flag that guards existing behaviour, choose the name so that off is the safe state: with a flag named `legacy-export`, an outage removes the export, and with `disable-legacy-export` the export stays.
 
 ## The user ID
 
 The plugin only hashes `userId` and does not look it up. Use a Payload user ID, a session ID, or an ID from a cookie. With more than one auth collection, prefix the user ID with the collection slug, because the IDs of different collections overlap.
 
-An empty string, `null` and `undefined` mean that there is no user, and the plugin does not hash them. `isUserInRollout` and `useRolloutCheck` then answer `false`, also for a flag whose rollout is empty or 100, and `getUserVariant` and `useVariantSelection` answer `null`. The [public endpoint](public-endpoint.md), an optional route that evaluates flags on the server for the client hooks, leaves `variant` and `inRollout` out of its response when `userId` is missing or empty. To show a feature to visitors without an ID, check `isFeatureEnabled`, or give them an ID in a cookie, as in step 3 of [Rollouts and variants](rollouts-and-variants.md).
+An empty string, `null` and `undefined` mean that there is no user, and the plugin does not hash them. `isUserInRollout` and `useRolloutCheck` then answer `false`, also for a flag whose rollout is empty or 100, and `getUserVariant` and `useVariantSelection` answer `null`.
+
+The [public endpoint](public-endpoint.md), an optional route that evaluates flags on the server for the client hooks, leaves `variant` and `inRollout` out of its response when `userId` is missing or empty. To show a feature to visitors without an ID, check `isFeatureEnabled`, or give them an ID in a cookie, as in step 3 of [Rollouts and variants](rollouts-and-variants.md).
 
 Any other string is an ID, including one that holds only spaces, and it is hashed exactly as passed, without trimming. A number is hashed as its decimal string, so `0` and `'0'` are the same user.
 
