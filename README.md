@@ -118,6 +118,10 @@ Each topic has its own page in [`docs/`](https://github.com/xtr-dev/payload-feat
 
 The full manual, with all of these pages, is at [plugins.xtr.dev/feature-flags](https://plugins.xtr.dev/feature-flags/).
 
+## Works with
+
+All xtr-dev plugins are listed on [plugins.xtr.dev](https://plugins.xtr.dev/).
+
 ## Upgrading
 
 [UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) says what to change for each version, and the [changelog](https://github.com/xtr-dev/payload-feature-flags/blob/main/CHANGELOG.md) lists every change.
