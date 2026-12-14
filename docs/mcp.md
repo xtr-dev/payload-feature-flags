@@ -1,6 +1,81 @@
 # Feature flags over MCP
 
-`@xtr-dev/payload-feature-flags/mcp` exports `featureFlagsMcp` and `mergeMcp`. They build options for [`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp), Payload's MCP server plugin, so that an MCP client can list, evaluate, explain and change feature flags. The README section [Use with the Payload MCP plugin](https://github.com/xtr-dev/payload-feature-flags#use-with-the-payload-mcp-plugin) has the install command and the configuration. This page has the details.
+`@xtr-dev/payload-feature-flags/mcp` exports `featureFlagsMcp` and `mergeMcp`. They build options for [`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp), Payload's MCP server plugin, so that an MCP client can list, evaluate, explain and change feature flags. [Setup](#setup) has the install command and the configuration, and the sections after it have the details.
+
+## Setup
+
+[`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp) turns a Payload app into an MCP server, so that an AI client such as Claude can work with its data. The entry point `@xtr-dev/payload-feature-flags/mcp` gives that plugin the flags collection with a description written for a model, three tools that answer questions about flags, and, when you ask for them, three tools that change a flag.
+
+It needs `@payloadcms/plugin-mcp` 3.88.0 or newer and `zod` (3.25 or newer, or 4). Both are optional peer dependencies: an app that does not import `/mcp` needs neither.
+
+```bash
+pnpm add @payloadcms/plugin-mcp zod
+```
+
+Install the release of `@payloadcms/plugin-mcp` with the same version number as your `payload`. Each release of it accepts exactly that Payload version.
+
+```typescript
+import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { payloadFeatureFlags } from '@xtr-dev/payload-feature-flags'
+import { featureFlagsMcp } from '@xtr-dev/payload-feature-flags/mcp'
+
+export default buildConfig({
+  plugins: [
+    payloadFeatureFlags(),
+    mcpPlugin(featureFlagsMcp()),
+  ],
+})
+```
+
+`featureFlagsMcp()` returns options for `mcpPlugin`: `collections` with the flags collection, and `mcp.tools`. To add your own options or the pieces of another plugin, merge them with `mergeMcp` from the same entry point:
+
+```typescript
+import { featureFlagsMcp, mergeMcp } from '@xtr-dev/payload-feature-flags/mcp'
+
+mcpPlugin(
+  mergeMcp(featureFlagsMcp(), {
+    collections: { posts: { enabled: { find: true } } },
+    mcp: { serverOptions: { serverInfo: { name: 'My app', version: '1.0.0' } } },
+  }),
+)
+```
+
+The MCP server is at `POST /api/mcp`. A client connects with an API key from the **MCP > API Keys** collection that the MCP plugin adds to the admin panel, sent as `Authorization: Bearer <key>`.
+
+Without options, nothing can change a flag over MCP. You get these three tools and `findFeatureFlags`, the MCP plugin's own find tool for the collection:
+
+| Tool | What it does |
+| --- | --- |
+| `featureFlags_list` | Lists flags with their state. Filters: `enabled`, `tag`, `hasRollout` (a percentage below 100), `hasVariants`. |
+| `featureFlags_evaluate` | For one flag and one user ID: `enabled`, `inRollout` and `variant`, the answers of `isFeatureEnabled`, `isUserInRollout` and `getUserVariant`. |
+| `featureFlags_explain` | The same answers with the reason for each: the flag is switched off, no user ID was given, the user's bucket is outside the percentage, the flag has no variants. |
+
+### Write tools
+
+`write` adds tools that change a flag. `true` adds all three, and a list adds the ones it names:
+
+```typescript
+featureFlagsMcp({ write: true })
+featureFlagsMcp({ write: ['setEnabled', 'setRollout'] })
+```
+
+| Tool | What it changes |
+| --- | --- |
+| `featureFlags_setEnabled` | Switches one flag on or off. |
+| `featureFlags_setRollout` | Sets the rollout percentage of one flag, 0 to 100. |
+| `featureFlags_setVariants` | Replaces the variants of one flag. The weights may total at most 100. |
+
+Before you turn them on: the MCP plugin ticks every custom tool on an API key by default. A write tool you add is available to every key created afterwards, and also to the keys that already exist, until someone unticks its box on that key. Open your keys after adding a write tool. Whether a call then succeeds is decided by the collection's `update` access for the key's owner.
+
+The MCP plugin's general tools for the collection, `updateFeatureFlags`, `createFeatureFlags` and `deleteFeatureFlags`, are off as well. `updateFeatureFlags` takes any field and also a query, and then changes every flag that the query matches in one call, so prefer the three tools above for a model. To offer a general tool anyway, name it: `featureFlagsMcp({ operations: { update: true } })`. Their boxes on a key start unticked.
+
+### Access and API keys
+
+An API key acts as the user who owns it. Every tool reads and writes as that user, with the access rules, field-level access, validation and hooks of the flags collection, so a key can see and change what its owner can over the REST API and nothing else. A flag the owner may not read is answered like a flag that does not exist.
+
+Each API key has a checkbox per tool and per collection operation. A tool that is not ticked is neither listed nor callable with that key. The boxes of the `featureFlags_...` tools start ticked, on new keys and on existing ones, and the boxes of the collection's operations (**Find**, **Update**) start unticked.
+
+To leave a read tool out for every key, pass `featureFlagsMcp({ tools: { explain: false } })`.
 
 ## Requirements
 
@@ -63,7 +138,7 @@ An API key belongs to one user, and a request with that key runs as that user. E
 
 The helpers from `/rsc` and the public endpoint read flags regardless of access rules. The tools do not use them.
 
-By default every logged-in user may read flags and only users of the admin collection may change them. See [Access control](https://github.com/xtr-dev/payload-feature-flags#access-control).
+By default every logged-in user may read flags and only users of the admin collection may change them. See [Access control](access-control.md).
 
 ## The checkboxes on an API key
 
@@ -102,7 +177,7 @@ Arguments: `name` (the flag's name), `userId` (string or number, optional).
 {"name":"new-checkout","enabled":true,"found":true,"inRollout":false,"userId":"user-1","variant":"control"}
 ```
 
-`enabled`, `inRollout` and `variant` are what `isFeatureEnabled`, `isUserInRollout` and `getUserVariant` return for the same flag and user ID. Without `userId`, or with an empty one, `inRollout` is `false` and `variant` is `null`, as described in [The user ID](https://github.com/xtr-dev/payload-feature-flags#the-user-id). A name without a readable flag gives `found: false` and everything off.
+`enabled`, `inRollout` and `variant` are what `isFeatureEnabled`, `isUserInRollout` and `getUserVariant` return for the same flag and user ID. Without `userId`, or with an empty one, `inRollout` is `false` and `variant` is `null`, as described in [The user ID](evaluation.md#the-user-id). A name without a readable flag gives `found: false` and everything off.
 
 ### `featureFlags_explain`
 
