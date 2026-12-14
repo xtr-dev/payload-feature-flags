@@ -1,6 +1,47 @@
-# Client hooks: requests, failures, fallback values and limits
+# Reading flags in client components
 
-Details of the React hooks from `@xtr-dev/payload-feature-flags/client` that the README section [Reading flags in client components](https://github.com/xtr-dev/payload-feature-flags#reading-flags-in-client-components) leaves out. `source` is the hook option that chooses between Payload's REST API (`'collection'`, the default) and the plugin's public endpoint (`'public'`).
+The client hooks are React hooks exported from `@xtr-dev/payload-feature-flags/client`. They fetch flags over HTTP from the browser. With the default access rules they only work for logged-in users, so read [Access control](access-control.md) first.
+
+```tsx
+'use client'
+import { useRolloutCheck, useVariantSelection } from '@xtr-dev/payload-feature-flags/client'
+
+// userId is passed in by a server component, which knows the user or the
+// visitor cookie (see the page under "Rollouts and variants").
+export function CheckoutLink({ userId }: { userId: string }) {
+  const { isInRollout, loading } = useRolloutCheck('new-checkout', userId)
+  const { variant } = useVariantSelection('new-checkout', userId)
+
+  if (loading || !isInRollout) return <a href="/checkout">Checkout</a>
+  return <a href="/checkout">{variant === 'one-page' ? 'Pay in one step' : 'Start checkout'}</a>
+}
+```
+
+Each hook call sends its own request when the component mounts, so the example above sends two. The hooks do not share results or poll, and they use the REST API, not GraphQL. Nothing is fetched during server rendering: the first render always has `loading: true` and the flag off. The plugin has no provider for handing server-evaluated flags to the hooks. To avoid the flash, evaluate the flag in a server component and pass the result down as a prop.
+
+Every hook returns `loading` and `error` (a message string or `null`) next to the fields below, and takes [`options`](#hook-options) as its last argument.
+
+| Hook | Returns |
+| --- | --- |
+| `useFeatureFlag(name)` | `isEnabled` and `flag`. Looks at `enabled` only. |
+| `useRolloutCheck(name, userId)` | `isInRollout` and `flag` |
+| `useVariantSelection(name, userId)` | `variant` (a name or `null`) and `flag` |
+| `useSpecificFeatureFlag(name)` | `flag` and `refetch`. Unlike `useFeatureFlag`, it can fetch the flag again, and it reports a missing flag as `flag: null` with an error. |
+| `useFeatureFlags(initialFlags)` | `flags` and `refetch`: several flags in one request, disabled ones included. `initialFlags` is an array such as `[{ name: 'new-checkout' }]`. Each object names a flag to fetch, and the hook returns it unchanged while loading, when the flag is missing and when the request fails. |
+| `withFeatureFlag(name, Fallback?, options?)(Component)` | A component that renders `Component` when `useFeatureFlag(name).isEnabled` is true, `Fallback` (or nothing) when it is false, and nothing while loading. It ignores the rollout percentage. |
+
+The hooks never throw. A missing flag or a failed request reads as off, except in `useFeatureFlags`, which returns the objects you passed. The sections below list what each hook returns in those two cases, when each hook sends a new request, and how many flags one request can carry.
+
+## Hook options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `source` | `'collection'` | `'collection'` reads Payload's REST API for the collection. The visitor needs `read` access, `flag` holds the whole flag, and rollout and variant are computed in the browser. `'public'` reads the [public endpoint](public-endpoint.md), which computes them on the server. |
+| `collectionSlug` | `'feature-flags'` | The collection slug. The hooks cannot see the plugin config, so pass this on every call when you changed the slug with `collectionOverrides.slug`. |
+| `apiPath` | `'/api'` | Payload's API route. |
+| `serverURL` | the page's origin | Origin of the Payload server. |
+
+The hooks call `fetch` without options, so the browser sends the session cookie only to the page's own origin, and they send no `Authorization` header. With a `serverURL` on another origin the requests are anonymous. Use `source: 'public'` or make `read` access public, and add the page's origin to Payload's `cors` setting. Without the `cors` entry the response carries no `Access-Control-Allow-Origin` header and the browser blocks it.
 
 ## When a hook sends a request
 
