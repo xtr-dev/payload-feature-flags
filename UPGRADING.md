@@ -2,7 +2,7 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
-## Unreleased
+## To 0.8.0
 
 A new entry point, `@xtr-dev/payload-feature-flags/mcp`, makes the flags usable through `@payloadcms/plugin-mcp`. It is an addition: nothing changes for an app that does not import it.
 
