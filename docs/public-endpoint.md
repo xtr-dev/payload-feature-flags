@@ -24,7 +24,7 @@ GET /api/feature-flags/evaluate?names=new-checkout,no-such-flag&userId=visitor-8
 - A name that contains a comma goes in a `name` parameter of its own (`?name=a,b&name=c`), which is not split. The hooks pick the form that fits.
 - One request takes at most 100 names. Without any name, or with more than 100, the response is `400` with `{ error }`.
 - A failed database read gives `500` with `{ error }` and a fixed message.
-- `variant` and `inRollout` are only included when `userId` is sent and not empty. They follow the same rules as `getUserVariant` and `isUserInRollout`.
+- The endpoint includes `variant` and `inRollout` only when the request sends a `userId` that is not empty. They follow the same rules as `getUserVariant` and `isUserInRollout`.
 - Every requested name is answered. A name with no flag gets `enabled: false`, the same as a disabled flag, and the endpoint never lists flags.
 - The path uses the collection slug: `/api/<slug>/evaluate`.
 - The response types are exported as `PublicFeatureFlagsResponse` and `PublicFeatureFlag`.
@@ -33,6 +33,6 @@ The endpoint requires no authentication and skips the collection's access rules.
 
 The plugin applies no rate limit and sets no HTTP caching headers on this endpoint. The endpoint reads the database on every request and does not use the `cache` option, so limit the request rate in your reverse proxy or CDN if that matters to you.
 
-The endpoint is left out, without a warning, when `publicEndpoint` is off, when the [`disabled`](reference.md#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Failed to fetch feature flags: 403` for a logged-out visitor and `Failed to fetch feature flags: 404` for a logged-in user, and every flag reads as off.
+The plugin leaves the endpoint out, without a warning, when `publicEndpoint` is off, when the [`disabled`](reference.md#plugin-options) option is `true` and when `collectionOverrides.endpoints` is `false`. Hooks called with `source: 'public'` then get an error, `Failed to fetch feature flags: 403` for a logged-out visitor and `Failed to fetch feature flags: 404` for a logged-in user, and every flag reads as off.
 
 Over HTTP/1.1, which is what a local dev server speaks, the status text follows the code: `403 Forbidden` and `404 Not Found`. The error comes from Payload's route for one document, which takes `evaluate` as a document ID.

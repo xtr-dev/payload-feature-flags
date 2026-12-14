@@ -23,7 +23,7 @@ The plugin does not record which user saw which variant, so it has no analytics 
 
 The flag panel on [/showcase#feature-flags](https://kiln.xtr.dev/showcase#feature-flags) shows what was decided for your browser and lets you preview the other hero variant.
 
-Kiln records views and clicks itself for an experiment results page in its admin panel; that page is part of the site, not of this plugin. The plugin is configured in [`src/plugins/featureFlags.ts`](https://github.com/xtr-dev/payload-showcase/blob/main/src/plugins/featureFlags.ts).
+Kiln records views and clicks itself for an experiment results page in its admin panel. That page is part of the site, not of this plugin. The plugin is configured in [`src/plugins/featureFlags.ts`](https://github.com/xtr-dev/payload-showcase/blob/main/src/plugins/featureFlags.ts).
 
 ## Requirements
 
@@ -36,7 +36,7 @@ Kiln records views and clicks itself for an experiment results page in its admin
 | Optional peer dependencies | `@payloadcms/plugin-mcp` ^3.88.0 and `zod` ^3.25.0 or ^4.0.0, only for the [`/mcp` entry point](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md) |
 | Environment variables | None |
 
-The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`. As the collection's list view it reads the visitor's request headers from Next.js. The plugin's `cache` option ([Caching](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md)) uses the Next.js data cache.
+The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`. When the dashboard replaces the collection's list view, it reads the visitor's request headers from Next.js. The plugin's `cache` option ([Caching](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md)) uses the Next.js data cache.
 
 ## Quick start
 

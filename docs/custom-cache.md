@@ -60,7 +60,7 @@ const cache: FeatureFlagsCache = {
 payloadFeatureFlags({ cache })
 ```
 
-This example never expires entries. A flag changed by a direct database write, or by another process or server instance, keeps its cached value until the process restarts, which is the same limit as `revalidate: false` has.
+This example never expires entries. A flag changed by a direct database write, or by another process or server instance, keeps its cached value until the process restarts, which is the same limit that `revalidate: false` has.
 
 ### What the plugin passes to `wrap`
 
@@ -76,9 +76,9 @@ This example never expires entries. A flag changed by a direct database write, o
 
 ### When the plugin calls `invalidate`
 
-The plugin calls `invalidate` from `afterChange` and `afterDelete` hooks on the collection, after your own hooks. The hooks pass `{ logger }`, where `logger` is `payload.logger`; your cache can use it or ignore the argument, as the example above does.
+The plugin calls `invalidate` from `afterChange` and `afterDelete` hooks on the collection, after your own hooks. The hooks pass `{ logger }`, where `logger` is `payload.logger`. Your cache can use it or ignore the argument, as the example above does.
 
-An error thrown by `invalidate` does not fail the flag change. The plugin logs it as a warning through `payload.logger`, once per process for each distinct error message, so fifty saves against a store that is down give one line. The warning holds the error message without the stack; the stack is added when the logger's level is `debug` or lower.
+An error thrown by `invalidate` does not fail the flag change. The plugin logs it as a warning through `payload.logger`, once per process for each distinct error message, so fifty saves against a store that is down give one line. The warning holds the error message without the stack. The plugin adds the stack when the logger's level is `debug` or lower.
 
 ### The Next.js cache as a building block
 

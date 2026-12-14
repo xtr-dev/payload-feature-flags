@@ -1,6 +1,6 @@
 # Evaluating flags you fetched yourself
 
-`isUserInRolloutBucket` and `selectVariantForUser` are the functions the plugin's helpers, client hooks and public endpoint use to place a user in a rollout and to pick a variant. They are exported from `@xtr-dev/payload-feature-flags` and from `@xtr-dev/payload-feature-flags/client`, for flags you fetched some other way than through the plugin, for example from Payload's REST API:
+`isUserInRolloutBucket` and `selectVariantForUser` are the functions the plugin's helpers, client hooks and public endpoint use to place a user in a rollout and to pick a variant. They are exported from `@xtr-dev/payload-feature-flags` and from `@xtr-dev/payload-feature-flags/client`. Use them for flags you fetched without the plugin, for example from Payload's REST API:
 
 ```typescript
 import { isUserInRolloutBucket, selectVariantForUser } from '@xtr-dev/payload-feature-flags/client'
@@ -23,9 +23,9 @@ Neither function looks at `enabled`, which is why the example checks it first. N
 
 An empty `userId` means that there is no user, as it does for the helpers, the hooks and the public endpoint. [The user ID](evaluation.md#the-user-id) says which values count as an ID.
 
-`isUserInRolloutBucket` reads a string that holds only a number, such as `'20'` or `' 12.5 '`, as that number. For any other value that is not a number, `null` or `undefined` it returns `false` for every user: `'abc'`, `'20%'`, an empty string, `NaN`, a boolean, an object or an array.
+`isUserInRolloutBucket` reads a string that holds only a number, such as `'20'` or `' 12.5 '`, as that number. For every other value except a number, `null` and `undefined`, it returns `false` for every user: `'abc'`, `'20%'`, an empty string, `NaN`, a boolean, an object or an array.
 
-Payload returns the field as a number or `null` (on Postgres also `NaN`, for a flag saved from text by version 0.4.0 or earlier), so this mostly matters for a percentage from another source.
+Payload returns the field as a number or `null` (on Postgres also `NaN`, for a flag saved from text by version 0.4.0 or earlier), so the handling of strings and other values mostly matters for a percentage from another source.
 
 ## Document types
 
