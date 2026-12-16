@@ -32,7 +32,7 @@ Kiln records views and clicks itself for an experiment results page in its admin
 | Peer dependencies | `payload`, `@payloadcms/next` and `@payloadcms/ui` ^3.56.0, `next` >=15.2.3, `react` ^19.1.0 |
 | Node.js | ^22.23.5, ^24.22.3 or >=26.13.1 |
 | Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
-| Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/limits.md). |
+| Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only, and the upgrade from the last published version on SQLite, Postgres and MongoDB. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/limits.md). |
 | Optional peer dependencies | `@payloadcms/plugin-mcp` ^3.88.0 and `zod` ^3.25.0 or ^4.0.0, only for the [`/mcp` entry point](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md) |
 | Environment variables | None |
 
@@ -136,7 +136,7 @@ UPGRADING.md lists the breaking changes of each version, newest first. One of th
 
 ## Development
 
-`pnpm install`, then `pnpm dev` for the demo app (SQLite, described in [dev/README.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/dev/README.md)), `pnpm test`, `pnpm lint` and `pnpm build`.
+`pnpm install`, then `pnpm dev` for the demo app (SQLite, described in [dev/README.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/dev/README.md)), `pnpm test`, `pnpm lint` and `pnpm build`. `pnpm test:upgrade` upgrades a database that the last published version filled to the build.
 
 ## License
 

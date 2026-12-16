@@ -1,0 +1,5 @@
+{
+  "adapters": ["sqlite", "postgres", "mongodb"],
+  "from": ["latest"],
+  "hostDependencies": { "next": "16.5.1", "react": "19.3.1", "react-dom": "19.3.1" }
+}

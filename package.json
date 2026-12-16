@@ -63,6 +63,7 @@
     "lint:fix": "eslint ./src --fix",
     "prepublishOnly": "pnpm clean && pnpm build",
     "test": "pnpm test:int",
+    "test:upgrade": "pnpm build && node upgrade-test/run.mjs",
     "test:int": "vitest run"
   },
   "devDependencies": {
