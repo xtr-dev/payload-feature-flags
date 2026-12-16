@@ -68,3 +68,18 @@ jobs:
           "@payloadcms/ui@$VERSION"
           "@payloadcms/plugin-mcp@$VERSION"
       - run: pnpm exec vitest run dev/mcp-tools.spec.ts dev/mcp-endpoint.spec.ts dev/mcp.test-d.ts
+
+  # The upgrade test: a database that the last published version of the plugin filled is
+  # upgraded with this build and read back, once per database and mode listed in
+  # upgrade-test/config.json. The tests start on empty databases and cannot show a
+  # migration that fails on existing data. What is seeded and checked is in upgrade-test/;
+  # the runner is shared by the xtr-dev plugins. The commit pinned here and as `runner-ref`
+  # becomes `v1` once that tag includes the upgrade test; upgrade-test/run.mjs pins the
+  # same commit for local runs.
+  upgrade:
+    name: Upgrade
+    uses: xtr-dev/.github/.github/workflows/plugin-upgrade-test.yml@b42d50a39052b6dc0f1c4bbbd1c30c1481fa4070
+    permissions:
+      contents: read
+    with:
+      runner-ref: b42d50a39052b6dc0f1c4bbbd1c30c1481fa4070
