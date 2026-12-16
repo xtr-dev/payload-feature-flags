@@ -11,10 +11,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// A tag, branch or commit of xtr-dev/.github. Pinned to the commit that added the upgrade
-// test; it becomes `v1`, the tag the workflow files of this repository pin, once that tag
-// includes the upgrade test. .github/workflows/ci.yml pins the same commit.
-const RUNNER_REF = 'b42d50a39052b6dc0f1c4bbbd1c30c1481fa4070'
+// A tag, branch or commit of xtr-dev/.github. Pinned to the major tag `v1`, the tag the
+// workflow files of this repository pin for every shared workflow, so the runner follows the
+// compatible changes of that major version. .github/workflows/ci.yml pins the same tag.
+const RUNNER_REF = 'v1'
 
 const pluginDirectory = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
