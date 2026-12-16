@@ -83,6 +83,8 @@ To leave a read tool out for every key, pass `featureFlagsMcp({ tools: { explain
 - Each release of `@payloadcms/plugin-mcp` has an exact peer dependency on the `payload` release of the same number, so in practice this means Payload 3.88.0 or newer for the `/mcp` entry point. The rest of this package keeps working from Payload 3.56.0.
 - `zod` 3.25 or newer, or zod 4, installed in your app. The tools' argument schemas are built with your copy.
 
+  They use the zod 3 API from `zod/v3`, which both majors include. The MCP server then lists the same argument schemas with either major, bounds and descriptions included.
+
 The MCP plugin has no stable way for another plugin to add tools to it, which is why you pass the result of `featureFlagsMcp()` to `mcpPlugin` yourself.
 
 ## Options

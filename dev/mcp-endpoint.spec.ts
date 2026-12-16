@@ -136,15 +136,21 @@ describe('POST /api/mcp with the feature flag pieces', () => {
     expect(byName.featureFlags_setRollout.inputSchema).toMatchObject({
       type: 'object',
       properties: {
-        name: { type: 'string', minLength: 1 },
-        percentage: { type: 'number', maximum: 100, minimum: 0 },
+        name: { type: 'string', description: expect.stringContaining('Exact name'), minLength: 1 },
+        percentage: { type: 'number', description: expect.stringContaining('0 to 100'), maximum: 100, minimum: 0 },
       },
       required: ['name', 'percentage'],
     })
     expect(byName.featureFlags_evaluate.inputSchema.required).toEqual(['name'])
+    expect(byName.featureFlags_list.inputSchema.properties.limit).toMatchObject({ type: 'integer', maximum: 200, minimum: 1 })
     expect(byName.featureFlags_setVariants.inputSchema.properties.variants).toMatchObject({
       type: 'array',
-      items: { type: 'object', required: ['name', 'weight'] },
+      items: {
+        type: 'object',
+        properties: { name: { minLength: 1 }, weight: { maximum: 100, minimum: 0 } },
+        required: ['name', 'weight'],
+      },
+      maxItems: 50,
     })
     // The collection's own tools carry the description written for a model.
     expect(byName.findFeatureFlags.description).toContain('featureFlags_evaluate')

@@ -528,6 +528,27 @@ describe('featureFlagsMcp options', () => {
     expect(parts.collections).toEqual({ toggles: { description: 'Our toggles.', enabled: { find: true } } })
   })
 
+  test('every argument schema is a zod 3 schema, whichever zod major the app has installed', () => {
+    // The MCP SDK turns a zod 3 schema into JSON Schema with
+    // zod-to-json-schema, which reads the schema's own `_def` and gives the
+    // same result whichever copy of zod the SDK loads. A zod 4 schema is
+    // converted with the zod 4 code of the SDK's copy of zod instead, and
+    // when that copy is another version than the app's, the bounds and
+    // descriptions are left out of the schema that tools/list advertises.
+    const schemas = featureFlagsMcp({ write: true }).mcp.tools.flatMap(({ name, parameters }) =>
+      Object.entries(parameters).map(([key, schema]) => ({ key, schema: schema as Record<string, any>, tool: name })),
+    )
+    expect(schemas.length).toBeGreaterThan(0)
+    for (const { key, schema, tool } of schemas) {
+      expect({ key, tool, typeName: schema._def?.typeName, zod4: '_zod' in schema }).toEqual({
+        key,
+        tool,
+        typeName: expect.stringMatching(/^Zod/),
+        zod4: false,
+      })
+    }
+  })
+
   test('a slug that is not a collection of the app is reported by the tool', async () => {
     const req = await createLocalReq({ user: users.admin as never }, payload)
     const result = await featureFlagsMcp({ collectionSlug: 'toggles' }).mcp.tools[0].handler({}, req, {})

@@ -69,6 +69,35 @@ jobs:
           "@payloadcms/plugin-mcp@$VERSION"
       - run: pnpm exec vitest run dev/mcp-tools.spec.ts dev/mcp-endpoint.spec.ts dev/mcp.test-d.ts
 
+  # The /mcp entry point accepts zod 3 (3.25 or newer) and zod 4 as a peer.
+  # The job above runs on the zod 4 in package.json. This one installs the
+  # oldest working zod 3 and the last zod 3, then type-checks, builds and runs
+  # the MCP suites, so a change that only works with one zod major fails here.
+  # The oldest is 3.25.1: the 3.25.0 package was published without its build
+  # and cannot be imported at all.
+  zod-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        zod: ['3.25.1', '3.25.76']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install zod ${{ matrix.zod }}
+        env:
+          VERSION: ${{ matrix.zod }}
+        run: pnpm add -D "zod@$VERSION"
+      - run: npx tsc --noEmit
+      - run: pnpm build
+      - run: pnpm exec vitest run dev/mcp-tools.spec.ts dev/mcp-endpoint.spec.ts dev/mcp.test-d.ts
+
   # The upgrade test: a database that the last published version of the plugin filled is
   # upgraded with this build and read back, once per database and mode listed in
   # upgrade-test/config.json. The tests start on empty databases and cannot show a
