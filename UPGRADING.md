@@ -7,12 +7,12 @@ What to change in your app for each version with breaking changes, newest first.
 A new entry point, `@xtr-dev/payload-feature-flags/mcp`, makes the flags usable through `@payloadcms/plugin-mcp`. It is an addition: nothing changes for an app that does not import it.
 
 - `@payloadcms/plugin-mcp` (`^3.88.0`) and `zod` (`^3.25.0 || ^4.0.0`) are optional peer dependencies. Install them only when you import `/mcp`. A package manager does not ask for them otherwise, and the other entry points do not load them.
-- Without options the entry point offers read tools only. Tools that change a flag are added with `featureFlagsMcp({ write: true })`.
-- The README section [Use with the Payload MCP plugin](https://github.com/xtr-dev/payload-feature-flags#use-with-the-payload-mcp-plugin) shows the configuration.
+- Without options the entry point offers read tools only. `featureFlagsMcp({ write: true })` adds tools that change a flag.
+- [Setup](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md#setup) in docs/mcp.md shows the configuration.
 
 Node.js 18 and 20 are no longer supported. `engines.node` was `^18.20.2 || >=20.9.0` and is now `^22.23.5 || ^24.22.3 || >=26.13.1`: Node.js 22 from 22.23.5, Node.js 24 from 24.22.3, or 26.13.1 and newer. It is the range Payload 3.94.2 declares, the version the plugin's tests run on. This affects you if your project runs on Node.js 18 or 20, or on an older release of 22 or 24 (`node --version` shows it).
 
-- What you see: on a Node.js outside the range, npm prints `npm warn EBADENGINE Unsupported engine` for the package and installs it anyway, and pnpm installs it without a message. With `engine-strict` set, both refuse to install: npm with `EBADENGINE`, pnpm with `ERR_PNPM_UNSUPPORTED_ENGINE`. No code was changed for this, so nothing new fails at run time.
+- What you see: on a Node.js outside the range, npm prints `npm warn EBADENGINE Unsupported engine` for the package and installs it anyway, and pnpm installs it without a message. With `engine-strict` set, both refuse to install: npm with `EBADENGINE`, pnpm with `ERR_PNPM_UNSUPPORTED_ENGINE`. The plugin's code did not change for this, so nothing new fails at run time.
 - What to do: move the project to a Node.js release in the range. If you cannot yet, stay on 0.7.0, the last version that declares the old range.
 - Why: the plugin is developed and tested against Payload 3.94.2, which needs this range itself, and no CI job runs the plugin on Node.js 18 or 20. The old range promised versions that nothing checked.
 - For an older Payload this is stricter than Payload's own requirement. The plugin still accepts `payload` `^3.56.0`, and Payload up to 3.90 declares `^18.20.2 || >=20.9.0` (3.91: `>=20.18.1`; 3.92 and 3.93: `^22.23.4 || >=24.22.1`). A project on such a Payload and on Node.js 20 satisfies Payload but not this package, and gets the engines message above from the plugin alone.
@@ -25,7 +25,7 @@ An empty user ID means that there is no user. Upgrade your code if it can call `
 - The public endpoint has always read `userId=` as not sent, and hooks with `source: 'public'` already answered `false` and `null` for `''`. They now do the same for `null`, which they sent as the text `null` before, and they leave the `userId` parameter out of the request when there is no user.
 - What changes for visitors without an ID: a feature behind `isUserInRollout` or `useRolloutCheck` is off for them, where it was on for all of them when the rollout was 100 or empty, or when `''` happened to fall inside a partial rollout. A variant is `null`, where all of them got the same one. Check that your code handles `null` there.
 - To find the calls, search for the six function names and look at what each passes as the user ID: a fallback such as `?? ''` or `|| ''`, an optional property, or state that starts as `''` before the ID is known.
-- To keep the old behaviour, pass a fixed ID that is not empty for visitors without one, such as `userId || 'anonymous'`. They then share one bucket per flag as before, though not the bucket `''` had, so their rollout result and variant can differ from what they were. To treat each visitor separately, give them an ID in a cookie, as in step 3 of the README's [Rollouts and variants](https://github.com/xtr-dev/payload-feature-flags#rollouts-and-variants).
+- To keep the old behaviour, pass a fixed ID that is not empty for visitors without one, such as `userId || 'anonymous'`. They then share one bucket per flag as before, though not the bucket `''` had, so their rollout result and variant can differ from what they were. To treat each visitor separately, give them an ID in a cookie, as in step 3 of [Rollouts and variants](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/rollouts-and-variants.md).
 - To show a feature to everyone, with or without an ID, check `isFeatureEnabled` or `useFeatureFlag`, which look at the switch only.
 - The user ID parameter of these six functions is typed `string | null | undefined`, so `user?.id` can be passed without a fallback. A string that holds only spaces is still an ID and is hashed as passed, and a number is hashed as its decimal string, both as before.
 
@@ -33,8 +33,12 @@ An empty user ID means that there is no user. Upgrade your code if it can call `
 
 Upgrade if `read` access to your flags collection depends on the user: a rule in `collectionOverrides.access.read` that returns a query, or field-level `read` access on a field of the collection. Otherwise there is nothing to change in an app that has Payload's admin panel.
 
-- **Security fix, versions 0.0.12 to 0.5.0.** The dashboard, at `/admin/feature-flags-overview` and as the list view with `enableCustomListView`, read the flags on the server without the collection's access rules. For a logged-in user whose `read` rule returns a query, such as the flags of their own team, the page's HTML and the data sent along with it held every flag, up to 1000, with all fields. That includes fields hidden from the user by field-level `read` access. A moment after the page opened, the browser replaced the table with the list from the REST API, which the user is allowed to see. Logged-out visitors and users whose `read` rule returns `false` got a notice without flags, and the REST and GraphQL APIs applied the rules all along. The dashboard now reads the list as the logged-in user with the access rules applied. If your `read` rule returns `true` or `false` only and no field has `read` access of its own, no user saw anything they could not also read over the API.
-- The access rules of the flags collection now also run when the dashboard is rendered on the server. They receive a new request with the visitor's headers and the logged-in user. Its `url` and `query` are not those of the page.
+- **Security fix, versions 0.0.12 to 0.5.0.** The dashboard, at `/admin/feature-flags-overview` and as the list view with `enableCustomListView`, read the flags on the server without the collection's access rules. For a logged-in user whose `read` rule returns a query, such as the flags of their own team, the page's HTML and the data sent along with it held every flag, up to 1000, with all fields. That includes fields hidden from the user by field-level `read` access. A moment after the page opened, the browser replaced the table with the list from the REST API, which the user is allowed to see.
+
+  Logged-out visitors and users whose `read` rule returns `false` got a notice without flags, and the REST and GraphQL APIs applied the rules all along.
+
+  The dashboard now reads the list as the logged-in user with the access rules applied. If your `read` rule returns `true` or `false` only and no field has `read` access of its own, no user saw anything they could not also read over the API.
+- The access rules of the flags collection now also run when the server renders the dashboard. They receive a new request with the visitor's headers and the logged-in user. Its `url` and `query` are not those of the page.
 - The dashboard sends no request for the list when it opens, because the server's list is already the user's own. **Refresh** still loads it.
 - `next` is a peer dependency, `>=15.2.3`. The list view reads the visitor's request headers from Next.js. An app with Payload's admin panel has `next` installed already.
 - `@payloadcms/next` is a peer dependency, `^3.56.0` like `payload` and `@payloadcms/ui`. The admin panel is that package, so an app with the panel has it installed already. A package manager that checks peer dependencies reports it as missing only in an app without `@payloadcms/next`.
@@ -69,7 +73,7 @@ A rollout percentage that is not a number no longer opens a flag to every user.
 
 - Saving a flag with a `rolloutPercentage` that is not a number fails with a validation error. Up to 0.4.0 a request such as `PATCH` with `rolloutPercentage: "abc"` succeeded: SQLite stored an empty percentage, which opens the flag to every user, and Postgres stored `NaN`. Numbers, numeric strings such as `"20"` and an empty value are accepted as before.
 - `isUserInRolloutBucket` reads a numeric string as its number, and returns `false` for any other value that is not a number, `null` or `undefined`. Up to 0.4.0 it returned `true` for every user in both cases, so `isUserInRolloutBucket(name, userId, '20')` included everyone and now includes 20%. `null` and `undefined` still mean everyone.
-- Flags that already hold a percentage saved from text are not repaired, so set their percentage again:
+- The upgrade does not repair flags that already hold a percentage saved from text, so set their percentage again:
   - On SQLite the percentage is empty and the flag keeps reaching every user. Such a flag cannot be told apart from one whose percentage was cleared on purpose.
   - On Postgres the percentage is `NaN` (`SELECT name FROM feature_flags WHERE rollout_percentage = 'NaN'` lists them, with your own table name if you changed the slug). `isUserInRollout` and the public endpoint now answer `false` for these flags where they answered `true` before. The REST API returns `NaN` as `null`, so `useRolloutCheck` without `source: 'public'` still answers `true`. The flag can still be switched on and off while it holds `NaN`.
 
@@ -108,7 +112,7 @@ A rollout percentage that is not a number no longer opens a flag to every user.
 - If you used it for documents read with `payload.find` or the REST API, switch to `FeatureFlagDocument` and handle `null` for `description`, `rolloutPercentage`, `tags` and `variants`.
 - For fields you added through `collectionOverrides.fields` (such as `environment`), use the type from your own generated `payload-types.ts`.
 
-See [Types](https://github.com/xtr-dev/payload-feature-flags/blob/main/README.md#types).
+See [Types](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/reference.md#types).
 
 ## To 0.2.0
 
@@ -116,7 +120,7 @@ See [Types](https://github.com/xtr-dev/payload-feature-flags/blob/main/README.md
 
 - Rollouts and variants are bucketed per flag, from a hash of the flag name and user ID. Existing users get new buckets and new variants, so running experiments restart with a fresh split. Finish an experiment, or roll its winner out to 100%, before upgrading if you need to keep assignments.
 - `rolloutPercentage: 0` means nobody. In 0.1.0 it let everyone in. Set it to 100, or clear it, if you relied on that.
-- If you copied hashing code from an earlier README, switch to `isUserInRolloutBucket` and `selectVariantForUser`. See [Evaluating flags you fetched yourself](https://github.com/xtr-dev/payload-feature-flags/blob/main/README.md#evaluating-flags-you-fetched-yourself).
+- If you copied hashing code from an earlier README, switch to `isUserInRolloutBucket` and `selectVariantForUser`. See [Evaluating flags you fetched yourself](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/evaluating-flags-yourself.md).
 - The admin dashboard is registered under the `FeatureFlagsOverviewView` export, so run `payload generate:importmap` after upgrading.
 
 The full list of changes is in the [changelog](https://github.com/xtr-dev/payload-feature-flags/blob/main/CHANGELOG.md).

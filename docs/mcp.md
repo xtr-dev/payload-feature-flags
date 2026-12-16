@@ -1,6 +1,81 @@
 # Feature flags over MCP
 
-`@xtr-dev/payload-feature-flags/mcp` exports `featureFlagsMcp` and `mergeMcp`. They build options for [`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp), Payload's MCP server plugin, so that an MCP client can list, evaluate, explain and change feature flags. The README section [Use with the Payload MCP plugin](https://github.com/xtr-dev/payload-feature-flags#use-with-the-payload-mcp-plugin) has the install command and the configuration. This page has the details.
+`@xtr-dev/payload-feature-flags/mcp` exports `featureFlagsMcp` and `mergeMcp`. They build options for [`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp), Payload's MCP server plugin, so that an MCP client can list, evaluate, explain and change feature flags. [Setup](#setup) has the install command and the configuration, and the sections after it have the details.
+
+## Setup
+
+[`@payloadcms/plugin-mcp`](https://payloadcms.com/docs/plugins/mcp) turns a Payload app into an MCP server, so that an AI client such as Claude can work with its data. The entry point `@xtr-dev/payload-feature-flags/mcp` gives that plugin the flags collection with a description written for a model, three tools that answer questions about flags, and, when you ask for them, three tools that change a flag.
+
+It needs `@payloadcms/plugin-mcp` 3.88.0 or newer and `zod` (3.25 or newer, or 4). Both are optional peer dependencies: an app that does not import `/mcp` needs neither.
+
+```bash
+pnpm add @payloadcms/plugin-mcp zod
+```
+
+Install the release of `@payloadcms/plugin-mcp` with the same version number as your `payload`. Each release of it accepts exactly that Payload version.
+
+```typescript
+import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { payloadFeatureFlags } from '@xtr-dev/payload-feature-flags'
+import { featureFlagsMcp } from '@xtr-dev/payload-feature-flags/mcp'
+
+export default buildConfig({
+  plugins: [
+    payloadFeatureFlags(),
+    mcpPlugin(featureFlagsMcp()),
+  ],
+})
+```
+
+`featureFlagsMcp()` returns options for `mcpPlugin`: `collections` with the flags collection, and `mcp.tools`. To add your own options or the pieces of another plugin, merge them with `mergeMcp` from the same entry point:
+
+```typescript
+import { featureFlagsMcp, mergeMcp } from '@xtr-dev/payload-feature-flags/mcp'
+
+mcpPlugin(
+  mergeMcp(featureFlagsMcp(), {
+    collections: { posts: { enabled: { find: true } } },
+    mcp: { serverOptions: { serverInfo: { name: 'My app', version: '1.0.0' } } },
+  }),
+)
+```
+
+The MCP server is at `POST /api/mcp`. A client connects with an API key from the **MCP > API Keys** collection that the MCP plugin adds to the admin panel, sent as `Authorization: Bearer <key>`.
+
+Without options, nothing can change a flag over MCP. You get these three tools and `findFeatureFlags`, the MCP plugin's own find tool for the collection:
+
+| Tool | What it does |
+| --- | --- |
+| `featureFlags_list` | Lists flags with their state. Filters: `enabled`, `tag`, `hasRollout` (a percentage below 100), `hasVariants`. |
+| `featureFlags_evaluate` | For one flag and one user ID: `enabled`, `inRollout` and `variant`, the answers of `isFeatureEnabled`, `isUserInRollout` and `getUserVariant`. |
+| `featureFlags_explain` | The same answers with the reason for each: the flag is switched off, no user ID was given, the user's bucket is outside the percentage, the flag has no variants. |
+
+### Write tools
+
+`write` adds tools that change a flag. `true` adds all three, and a list adds the ones it names:
+
+```typescript
+featureFlagsMcp({ write: true })
+featureFlagsMcp({ write: ['setEnabled', 'setRollout'] })
+```
+
+| Tool | What it changes |
+| --- | --- |
+| `featureFlags_setEnabled` | Switches one flag on or off. |
+| `featureFlags_setRollout` | Sets the rollout percentage of one flag, 0 to 100. |
+| `featureFlags_setVariants` | Replaces the variants of one flag. The weights may total at most 100. |
+
+Before you turn them on: the MCP plugin ticks every custom tool on an API key by default. A write tool you add is available to every key created afterwards, and also to the keys that already exist, until someone unticks its box on that key. Open your keys after adding a write tool. The collection's `update` access for the key's owner then decides whether a call succeeds.
+
+The MCP plugin's general tools for the collection, `updateFeatureFlags`, `createFeatureFlags` and `deleteFeatureFlags`, are off as well. `updateFeatureFlags` takes any field and also a query, and then changes every flag that the query matches in one call, so prefer the three tools above for a model. To offer a general tool anyway, name it: `featureFlagsMcp({ operations: { update: true } })`. Their boxes on a key start unticked.
+
+### Access and API keys
+
+An API key acts as the user who owns it. Every tool reads and writes as that user, with the access rules, field-level access, validation and hooks of the flags collection, so a key can see and change what its owner can over the REST API and nothing else. A flag the owner may not read is answered like a flag that does not exist.
+
+Each API key has a checkbox per tool and per collection operation. A tool that is not ticked is neither listed nor callable with that key. The boxes of the `featureFlags_...` tools start ticked, on new keys and on existing ones, and the boxes of the collection's operations (**Find**, **Update**) start unticked.
+
+To leave a read tool out for every key, pass `featureFlagsMcp({ tools: { explain: false } })`.
 
 ## Requirements
 
@@ -32,7 +107,7 @@ featureFlagsMcp({
 
 A tool or operation that is not offered has no checkbox on the API keys.
 
-With the defaults nothing can change a flag over MCP. Each thing that can is asked for by name: a write tool through `write`, a general collection tool through `operations`. The two are independent. `write: true` does not offer `updateFeatureFlags`.
+With the defaults nothing can change a flag over MCP. You turn on each way to change one by name: a write tool through `write`, a general collection tool through `operations`. The two are independent. `write: true` does not offer `updateFeatureFlags`.
 
 `updateFeatureFlags` is off by default for a reason of its own. It accepts every field of the collection and a `where` query, and with a query it updates all matching flags in one call. A model that means to switch one flag off can switch many. The write tools take one flag name and change one field.
 
@@ -63,14 +138,14 @@ An API key belongs to one user, and a request with that key runs as that user. E
 
 The helpers from `/rsc` and the public endpoint read flags regardless of access rules. The tools do not use them.
 
-By default every logged-in user may read flags and only users of the admin collection may change them. See [Access control](https://github.com/xtr-dev/payload-feature-flags#access-control).
+By default every logged-in user may read flags and only users of the admin collection may change them. See [Access control](access-control.md).
 
 ## The checkboxes on an API key
 
 The MCP plugin stores, per API key, a checkbox for each collection operation and each tool. It registers only the ticked ones for a request with that key, so an unticked tool is missing from `tools/list` and a call to it fails with `Tool featureFlags_setEnabled not found`.
 
 - The box of every `featureFlags_...` tool starts ticked. That is the MCP plugin's default for all custom tools, and it holds for the write tools as well.
-- It also holds for keys that existed before you added the tools. In a test on SQLite, Postgres and MongoDB, a key created before `featureFlagsMcp({ write: true })` was added to the config listed all six tools after the restart, without anyone editing the key. The SQL databases were updated by Payload's development schema push. A migration was not tested.
+- It also holds for keys that existed before you added the tools. In a test on SQLite, Postgres and MongoDB, a key created before `featureFlagsMcp({ write: true })` was added to the config listed all six tools after the restart, without anyone editing the key. Payload's development schema push updated the SQL databases. A migration was not tested.
 - The boxes of the collection's operations (**Find**, **Update**, ...) start unticked, on new and on existing keys.
 - A key with nothing ticked gets `Method not found` for `tools/list`, not an empty list.
 
@@ -102,7 +177,7 @@ Arguments: `name` (the flag's name), `userId` (string or number, optional).
 {"name":"new-checkout","enabled":true,"found":true,"inRollout":false,"userId":"user-1","variant":"control"}
 ```
 
-`enabled`, `inRollout` and `variant` are what `isFeatureEnabled`, `isUserInRollout` and `getUserVariant` return for the same flag and user ID. Without `userId`, or with an empty one, `inRollout` is `false` and `variant` is `null`, as described in [The user ID](https://github.com/xtr-dev/payload-feature-flags#the-user-id). A name without a readable flag gives `found: false` and everything off.
+`enabled`, `inRollout` and `variant` are what `isFeatureEnabled`, `isUserInRollout` and `getUserVariant` return for the same flag and user ID. Without `userId`, or with an empty one, `inRollout` is `false` and `variant` is `null`, as described in [The user ID](evaluation.md#the-user-id). A name without a readable flag gives `found: false` and everything off.
 
 ### `featureFlags_explain`
 
@@ -130,7 +205,7 @@ Each changes one field of one flag and returns the flag after the change with th
 
 - When the flag already has the value, nothing is saved, the collection's hooks do not run, and the answer is `{"changed":false,"flag":{...}}`.
 - `featureFlags_setRollout` does not switch a flag on, and has no way to empty the percentage. 100 has the same effect as empty.
-- `featureFlags_setVariants` replaces the whole list. A variant that keeps its name keeps its stored `metadata`, and an empty list removes all variants. Weights that total more than 100 are refused with the collection's own message, also for a flag that is switched off.
+- `featureFlags_setVariants` replaces the whole list. A variant that keeps its name keeps its stored `metadata`, and an empty list removes all variants. The collection refuses weights that total more than 100 with its own message, also for a flag that is switched off.
 - With `enableRollouts: false` or `enableVariants: false` the matching tool answers with the error `unsupported`.
 
 ### Error codes
