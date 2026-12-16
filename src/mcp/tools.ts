@@ -1,7 +1,14 @@
 import type { MCPPluginConfig } from '@payloadcms/plugin-mcp'
 import type { PayloadRequest } from 'payload'
 
-import { z } from 'zod'
+// The tool arguments are built with the zod 3 API, which `zod/v3` offers in
+// zod 3.25 and newer and in every zod 4. The MCP SDK converts a zod 3 schema
+// to JSON Schema with zod-to-json-schema, which reads the schema's own
+// definition. A zod 4 schema it converts with the zod 4 code of its own copy
+// of zod, and when that copy is another version than the app's (for example
+// zod 3.25 next to an app on zod 4.6), tools/list advertises the arguments
+// without their bounds and descriptions.
+import { z } from 'zod/v3'
 
 import { normalizeUserId } from '../bucketing.js'
 import { validateVariantWeights } from '../validation.js'
@@ -25,6 +32,15 @@ import {
 
 /** One entry of `mcp.tools` in the options of `@payloadcms/plugin-mcp`. */
 export type McpTool = NonNullable<NonNullable<MCPPluginConfig['mcp']>['tools']>[number]
+
+/**
+ * Hands argument schemas to the MCP plugin. Its type for them is the zod 3
+ * `ZodRawShape` of the plugin's own copy of zod. When the app has zod 4,
+ * `zod/v3` resolves to another copy, whose classes TypeScript does not
+ * accept as the plugin's. At run time the MCP SDK accepts schemas from any
+ * copy of zod, so the shape is passed on as it is.
+ */
+const parameters = (shape: Record<string, z.ZodTypeAny>): McpTool['parameters'] => shape as unknown as McpTool['parameters']
 
 /**
  * The tools that only read, by the key a host uses to switch one off
@@ -152,7 +168,7 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
         ...(hidden.length > 0 ? { hiddenFields: hidden } : {}),
       })
     }),
-    parameters: { name: flagName, userId },
+    parameters: parameters({ name: flagName, userId }),
   },
 
   explain: {
@@ -185,7 +201,7 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
         ...(hidden.length > 0 ? { hiddenFields: hidden } : {}),
       })
     }),
-    parameters: { name: flagName, userId },
+    parameters: parameters({ name: flagName, userId }),
   },
 
   list: {
@@ -242,7 +258,7 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
         })
       },
     ),
-    parameters: {
+    parameters: parameters({
       enabled: z.boolean().optional().describe('true: only flags that are switched on. false: only flags that are switched off.'),
       hasRollout: z
         .boolean()
@@ -251,7 +267,7 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
       hasVariants: z.boolean().optional().describe('true: only flags with at least one A/B variant. false: only flags without variants.'),
       limit: z.number().int().min(1).max(200).optional().describe('Most flags to return. Default 50.'),
       tag: z.string().min(1).optional().describe('Only flags that carry exactly this tag.'),
-    },
+    }),
   },
 
   setEnabled: {
@@ -261,10 +277,10 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
     handler: handler<{ enabled: boolean; name: string }>(collectionSlug, 'update the flag', (args, context) =>
       changeFlag(context, args.name, (doc) => (doc.enabled === args.enabled ? null : { enabled: args.enabled })),
     ),
-    parameters: {
+    parameters: parameters({
       name: flagName,
       enabled: z.boolean().describe('true switches the flag on, false switches it off for every user.'),
-    },
+    }),
   },
 
   setRollout: {
@@ -287,10 +303,10 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
         doc.rolloutPercentage === args.percentage ? null : { rolloutPercentage: args.percentage },
       )
     }),
-    parameters: {
+    parameters: parameters({
       name: flagName,
       percentage: z.number().min(0).max(100).describe('Percentage of users inside the rollout, 0 to 100. Decimals are allowed.'),
-    },
+    }),
   },
 
   setVariants: {
@@ -332,7 +348,7 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
         })
       },
     ),
-    parameters: {
+    parameters: parameters({
       name: flagName,
       variants: z
         .array(
@@ -343,6 +359,6 @@ export const createTools = (collectionSlug: string): Record<ToolKey, McpTool> =>
         )
         .max(50)
         .describe('The complete new list of variants, in order. The first one also receives users left over when the weights total less than 100.'),
-    },
+    }),
   },
 })
