@@ -17,6 +17,8 @@ Payload does not redirect a logged-out visitor of `/admin/feature-flags-overview
 
 The server reads the list as the logged-in user, under the collection's access rules, and the page contains no flag data beyond that list. If your `read` rule returns a query, for example the flags of the user's team, the user gets the flags that query matches. Fields that field-level `read` access hides from the user are left out. **Refresh** loads the same list again over the REST API.
 
-The `update` rule is applied to the collection as a whole: if it returns a query, the user can edit the **Enabled** checkbox and the **Rollout %** field of every listed flag, and saving a flag outside the query fails with an access error.
+The `update` rule is applied per flag. If it returns a query, the **Enabled** checkbox and the **Rollout %** field are enabled only on the listed flags that the query matches, and disabled on the others.
+
+A flag that appears after **Refresh** and was not in the list when the page loaded gets enabled fields. Saving such a flag outside the query fails with an access error.
 
 The dashboard lists the flags in name order. The totals under the table count the listed flags: "Rolling out" counts enabled flags with a rollout below 100, and "A/B Tests" counts flags with at least one variant.

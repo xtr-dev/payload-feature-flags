@@ -1,5 +1,6 @@
-import type { Payload, PayloadRequest, SanitizedPermissions } from 'payload'
+import type { Payload, PayloadRequest, SanitizedPermissions, Where } from 'payload'
 
+import { createLocalReq, executeAccess } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 import React from 'react'
 
@@ -60,6 +61,59 @@ async function fetchInitialFlags(
     return ((result.docs || []) as unknown as FeatureFlagDocument[]).filter((flag) => flag && flag.id && flag.name)
   } catch (error) {
     console.error('Error fetching initial feature flags:', error)
+    return undefined
+  }
+}
+
+/**
+ * The IDs of the listed flags that the visitor may read but not change.
+ *
+ * Payload's permissions only say whether the `update` rule allows any update.
+ * When the rule is a query, it allows some flags and not others, so the rule
+ * is run again here as the visitor, and its query is matched against the
+ * listed flags. The flags it does not match are the locked ones. The search
+ * itself overrides access, because its query is the visitor's update rule and
+ * it only looks among flags the visitor could already read.
+ *
+ * Returns an empty list when the rule allows every flag or the collection has
+ * no `update` rule, and `undefined` when the answer could not be worked out.
+ * The dashboard then enables the fields of every flag, and Payload refuses a
+ * save the rule does not allow.
+ */
+async function findLockedFlagIds(
+  payload: Payload,
+  collectionSlug: string,
+  requester: FlagsRequester,
+  flags: FeatureFlagDocument[],
+): Promise<Array<number | string> | undefined> {
+  const updateAccess = payload.collections?.[collectionSlug]?.config?.access?.update
+  if (!updateAccess || flags.length === 0) {
+    return []
+  }
+  try {
+    const req = await createLocalReq({ req: { headers: requester.headers }, user: requester.user ?? undefined }, payload)
+    const result = await executeAccess({ disableErrors: true, req }, updateAccess)
+    if (result === true) {
+      return []
+    }
+    const ids = flags.map((flag) => flag.id)
+    if (!result) {
+      return ids
+    }
+    const allowed = await payload.find({
+      collection: collectionSlug,
+      depth: 0,
+      limit: ids.length,
+      overrideAccess: true,
+      pagination: false,
+      req,
+      select: {},
+      where: { and: [{ id: { in: ids } }, result] },
+    })
+    const allowedIds = new Set(allowed.docs.map((doc) => String(doc.id)))
+    return ids.filter((id) => !allowedIds.has(String(id)))
+  } catch (error) {
+    console.error('Error checking which feature flags may be changed:', error)
     return undefined
   }
 }
@@ -167,12 +221,15 @@ export async function renderFeatureFlagsOverview({
     ? await fetchInitialFlags(payload, collectionSlug, requester)
     : undefined
 
-  // One answer for the whole collection: the fields of every listed flag are
-  // enabled when the user's `update` rule allows any update, also when that
-  // rule is a query that leaves some flags out. Payload refuses the save for
-  // those. For a query-based rule the permission is an object that holds the
-  // query, so it is reduced to a boolean before it goes to the browser.
+  // Whether the user's `update` rule allows any update. For a query-based
+  // rule the permission is an object that holds the query, so it is reduced
+  // to a boolean before it goes to the browser. Which listed flags that query
+  // leaves out is worked out separately, so their fields can be disabled.
   const canUpdateFeatureFlags = Boolean(permissions?.collections?.[collectionSlug]?.update)
+  const lockedFlagIds =
+    canUpdateFeatureFlags && requester?.user && initialFlags
+      ? await findLockedFlagIds(payload, collectionSlug, requester, initialFlags)
+      : undefined
 
   // The plugin records `enableReadOnlyNotice: false` under its key in
   // `config.custom` (src/index.ts). Any other state, including a host that
@@ -185,6 +242,7 @@ export async function renderFeatureFlagsOverview({
       canUpdate={canUpdateFeatureFlags}
       collectionSlug={collectionSlug}
       initialFlags={initialFlags}
+      lockedFlagIds={lockedFlagIds}
       maxFlags={DASHBOARD_FLAG_LIMIT}
       showReadOnlyNotice={showReadOnlyNotice}
     />
