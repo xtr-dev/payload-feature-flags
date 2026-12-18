@@ -378,12 +378,14 @@ describe.each(views)('update controls in the $name', ({ render }) => {
     expect(html).not.toContain('Your account can view feature flags')
   })
 
-  test('a user whose update rule is a query gets enabled fields on every listed flag, and Payload refuses the others', async () => {
+  test('a user whose update rule is a query gets enabled fields only on the flags the rule matches', async () => {
     const { dashboard, html } = await render('member')
 
     expect(dashboard!.canUpdate).toBe(true)
     // alpha-checkout and alpha-locked: the second is outside the update rule.
-    expect(disabledStates(html)).toEqual([false, false, false, false])
+    expect(disabledStates(html)).toEqual([false, false, true, true])
+    expect(dashboard!.lockedFlagIds).toEqual([dashboard!.initialFlags![1].id])
+    // Payload refuses a save outside the rule all the same.
 
     const [checkout, locked] = dashboard!.initialFlags!
     expect((await rest('PATCH', `/feature-flags/${String(checkout.id)}`, 'member', { enabled: false })).status).toBe(200)

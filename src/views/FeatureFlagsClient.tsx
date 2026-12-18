@@ -39,6 +39,13 @@ interface FeatureFlagsClientProps {
    * until Refresh is pressed. When left out, it loads the list on mount.
    */
   initialFlags?: FeatureFlagDocument[]
+  /**
+   * Flags the user may read but not change, because their `update` rule is a
+   * query that leaves these out. Their fields are disabled. A flag that is
+   * not listed (for example one added after the page loaded) follows
+   * `canUpdate`, and Payload still refuses a save the rule does not allow.
+   */
+  lockedFlagIds?: PayloadID[]
   /** Most flags to load when the list is fetched again in the browser. */
   maxFlags?: number
   /**
@@ -224,6 +231,7 @@ const FeatureFlagsClientComponent = ({
   canUpdate = true,
   collectionSlug = 'feature-flags',
   initialFlags,
+  lockedFlagIds,
   maxFlags = DASHBOARD_FLAG_LIMIT,
   showReadOnlyNotice = true
 }: FeatureFlagsClientProps) => {
@@ -356,9 +364,15 @@ const FeatureFlagsClientComponent = ({
     }
   }, [config.serverURL, config.routes.api, collectionSlug])
 
+  const lockedIds = useMemo(() => new Set((lockedFlagIds ?? []).map(String)), [lockedFlagIds])
+  const canUpdateFlag = useCallback(
+    (flagId: PayloadID) => canUpdate && !lockedIds.has(String(flagId)),
+    [canUpdate, lockedIds],
+  )
+
   const updateFlag = useCallback((flagId: PayloadID, updates: Partial<FeatureFlagDocument>): Promise<boolean> => {
     // Security check: Don't allow updates if user doesn't have permission
-    if (!canUpdate) {
+    if (!canUpdateFlag(flagId)) {
       setError('You do not have permission to update feature flags')
       setTimeout(() => setError(''), 5000)
       return Promise.resolve(false)
@@ -369,7 +383,7 @@ const FeatureFlagsClientComponent = ({
     const save = previous.then(() => sendUpdate(flagId, updates))
     saveQueues.current.set(flagId, save)
     return save
-  }, [canUpdate, sendUpdate])
+  }, [canUpdateFlag, sendUpdate])
 
   const handleSort = useCallback((field: typeof sortField) => {
     if (sortField === field) {
@@ -773,7 +787,7 @@ const FeatureFlagsClientComponent = ({
                     }}>
                       <input
                         checked={flag.enabled}
-                        disabled={!canUpdate || saving === flag.id}
+                        disabled={!canUpdateFlag(flag.id) || saving === flag.id}
                         onChange={(e) => {
                           setSaving(flag.id)
                           void updateFlag(flag.id, { enabled: e.target.checked }).finally(() => {
@@ -782,9 +796,9 @@ const FeatureFlagsClientComponent = ({
                         }}
                         style={{
                           accentColor: styles.primary,
-                          cursor: (!canUpdate || saving === flag.id) ? 'not-allowed' : 'pointer',
+                          cursor: (!canUpdateFlag(flag.id) || saving === flag.id) ? 'not-allowed' : 'pointer',
                           height: '18px',
-                          opacity: canUpdate ? 1 : 0.6,
+                          opacity: canUpdateFlag(flag.id) ? 1 : 0.6,
                           width: '18px'
                         }}
                         type="checkbox"
@@ -795,7 +809,7 @@ const FeatureFlagsClientComponent = ({
                       textAlign: 'center'
                     }}>
                       <RolloutInput
-                        canUpdate={canUpdate}
+                        canUpdate={canUpdateFlag(flag.id)}
                         colors={{
                           border: styles.inputBorder,
                           error: styles.error,
