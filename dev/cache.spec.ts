@@ -58,11 +58,15 @@ const makePayload = (config: Config, docs: Array<Record<string, unknown>>) => {
 }
 
 describe('cache option wiring', () => {
-  test('without cache, hooks and config.custom are left alone', () => {
+  test('without cache, no invalidation hooks are added and config.custom is left alone', () => {
     const hostHook = vi.fn()
     const config = applyPlugin({ collectionOverrides: { hooks: { afterChange: [hostHook] } } })
 
-    expect(flagsCollection(config).hooks).toEqual({ afterChange: [hostHook] })
+    const hooks = flagsCollection(config).hooks!
+    // The only hook the plugin adds without a cache is its own validation.
+    expect(hooks.afterChange).toEqual([hostHook])
+    expect(hooks.afterDelete).toBeUndefined()
+    expect(hooks.beforeChange).toHaveLength(1)
     // Only the collection slug is recorded; no cache entry is added
     expect(config.custom?.[FEATURE_FLAGS_CUSTOM_KEY]).toEqual({ collectionSlug: 'feature-flags' })
   })
@@ -87,7 +91,9 @@ describe('cache option wiring', () => {
     })
 
     const hooks = flagsCollection(config).hooks!
-    expect(hooks.beforeChange).toEqual([hostBeforeChange])
+    // The plugin's own validation hook follows the host's beforeChange hook.
+    expect(hooks.beforeChange).toHaveLength(2)
+    expect(hooks.beforeChange![0]).toBe(hostBeforeChange)
     expect(hooks.afterChange).toHaveLength(2)
     expect(hooks.afterChange![0]).toBe(hostAfterChange)
     expect(hooks.afterDelete).toHaveLength(1)

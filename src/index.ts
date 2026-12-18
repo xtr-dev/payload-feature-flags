@@ -7,7 +7,11 @@ import {
   warnInvalidationFailedOnce,
 } from './cache.js'
 import { createPublicFlagsEndpoint } from './endpoints/publicFlags.js'
-import { validateRolloutPercentage, validateVariantWeights } from './validation.js'
+import {
+  createValidateWhileSwitchedOffHook,
+  validateRolloutPercentage,
+  validateVariantWeights,
+} from './validation.js'
 
 export type CollectionOverrides = {
   fields?: (args: { defaultFields: Field[] }) => Field[]
@@ -298,13 +302,23 @@ export const payloadFeatureFlags =
         warnInvalidationFailedOnce(error, logger)
       }
     }
-    const hooks: CollectionConfig['hooks'] = cache
-      ? {
-          ...otherOverrides.hooks,
-          afterChange: [...(otherOverrides.hooks?.afterChange || []), invalidateCache],
-          afterDelete: [...(otherOverrides.hooks?.afterDelete || []), invalidateCache],
-        }
-      : otherOverrides.hooks
+    // The rollout and variant fields are hidden, and so skipped by Payload's
+    // validation, while a flag is off; this hook checks them in that case.
+    // It runs after the host's own beforeChange hooks, on their final data.
+    const validateWhileSwitchedOff = createValidateWhileSwitchedOffHook({
+      rollouts: enableRollouts,
+      variants: enableVariants,
+    })
+    const hooks: CollectionConfig['hooks'] = {
+      ...otherOverrides.hooks,
+      beforeChange: [...(otherOverrides.hooks?.beforeChange || []), validateWhileSwitchedOff],
+      ...(cache
+        ? {
+            afterChange: [...(otherOverrides.hooks?.afterChange || []), invalidateCache],
+            afterDelete: [...(otherOverrides.hooks?.afterDelete || []), invalidateCache],
+          }
+        : {}),
+    }
 
     // Create the feature flags collection with overrides
     const featureFlagsCollection: CollectionConfig = {

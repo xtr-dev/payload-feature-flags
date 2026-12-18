@@ -1,5 +1,6 @@
-import type { NumberFieldSingleValidation, Validate } from 'payload'
+import type { CollectionBeforeChangeHook, NumberFieldSingleValidation, Validate } from 'payload'
 
+import { ValidationError } from 'payload'
 import { number as validateNumber } from 'payload/shared'
 
 import { readRolloutPercentage } from './bucketing.js'
@@ -97,3 +98,75 @@ export const validateRolloutPercentage: NumberFieldSingleValidation = (value, op
 
   return validateNumber(value, options)
 }
+
+type HiddenFieldsHookOptions = {
+  rollouts: boolean
+  variants: boolean
+}
+
+/**
+ * Collection `beforeChange` hook that validates `rolloutPercentage` and
+ * `variants` while a flag is switched off.
+ *
+ * Both fields are only shown in the admin panel for an enabled flag
+ * (`admin.condition`), and Payload skips a field's validation, and that of
+ * every field inside it, while its condition is false. Without this hook a
+ * switched-off flag could be saved through the REST API, the Local API or the
+ * MCP tools with weights above 100, a percentage of 150 or text for the
+ * percentage, and those values would take effect as soon as the flag is
+ * switched on. For an enabled flag Payload runs the field validations itself,
+ * so the hook does nothing then.
+ *
+ * Only the fields sent in the request are checked, as Payload does, and a
+ * value equal to the stored one passes, so a flag saved before these checks
+ * can still be changed.
+ */
+export const createValidateWhileSwitchedOffHook =
+  ({ rollouts, variants }: HiddenFieldsHookOptions): CollectionBeforeChangeHook =>
+  async ({ collection, data, originalDoc, req }) => {
+    const enabled = 'enabled' in data ? data.enabled : originalDoc?.enabled
+    if (enabled === true) {
+      return data
+    }
+
+    const errors: Array<{ message: string; path: string }> = []
+
+    if (rollouts && 'rolloutPercentage' in data) {
+      const result = await validateRolloutPercentage(data.rolloutPercentage, {
+        max: 100,
+        min: 0,
+        previousValue: originalDoc?.rolloutPercentage,
+        req,
+        required: false,
+      } as Parameters<typeof validateRolloutPercentage>[1])
+      if (result !== true) {
+        errors.push({ message: result, path: 'rolloutPercentage' })
+      }
+    }
+
+    if (variants && Array.isArray(data.variants)) {
+      const rows = data.variants as Array<null | Record<string, unknown>>
+      rows.forEach((row, index) => {
+        const name = row?.name
+        if (typeof name !== 'string' || name.trim() === '') {
+          errors.push({ message: 'Each variant needs a name.', path: `variants.${index}.name` })
+        }
+        const weight = row?.weight
+        if (typeof weight !== 'number' || Number.isNaN(weight) || weight < 0 || weight > 100) {
+          errors.push({ message: 'A variant weight is a number from 0 to 100.', path: `variants.${index}.weight` })
+        }
+      })
+      const total = await validateVariantWeights(data.variants, {
+        previousValue: originalDoc?.variants,
+        req,
+      } as Parameters<typeof validateVariantWeights>[1])
+      if (total !== true) {
+        errors.push({ message: total, path: 'variants' })
+      }
+    }
+
+    if (errors.length > 0) {
+      throw new ValidationError({ collection: collection.slug, errors, req })
+    }
+    return data
+  }
