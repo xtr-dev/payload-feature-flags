@@ -3,6 +3,90 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.8.1",
+      "date": "2026-12-18",
+      "commit": "a4b7996",
+      "breaking": false,
+      "groups": {
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "advertise the MCP tool arguments in full with zod 3 and zod 4 (#126)",
+            "commit": "a4b7996",
+            "hash": "a4b7996c021617992be32ecdb0325a68a4203d5c",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "ci",
+            "scope": null,
+            "description": "pin the upgrade test to the v1 tag of the shared workflows (#125)",
+            "commit": "fe33d89",
+            "hash": "fe33d896ee117fc1ff008826ee16fd567d5f4f12",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "test",
+            "scope": null,
+            "description": "run the shared upgrade test (#124)",
+            "commit": "6d0df95",
+            "hash": "6d0df95e9cbe45ce007c279aa9b231538b8d8d12",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "point to UPGRADING.md for breaking changes instead of naming the latest (#123)",
+            "commit": "75eb8dc",
+            "hash": "75eb8dc020c404283df4fd7b9446b508c8607891",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "name who does what, split read-twice sentences (#122)",
+            "commit": "6a277fa",
+            "hash": "6a277faa65fbb7b9f6545c3542aa8eecf83ec584",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "plainer wording, shorter paragraphs, no contractions (#121)",
+            "commit": "c0862f2",
+            "hash": "c0862f25e01e1cc5679d8d043cf4acedb4210f37",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "add a Works with section to the README (#120)",
+            "commit": "e163f40",
+            "hash": "e163f4077276d2df0a95b0a0af108fea62dc45e9",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "link the Kiln live demo (#119)",
+            "commit": "adc04f4",
+            "hash": "adc04f440c763fd0ffc35e25db678cb0dc4b9a0f",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.8.0",
       "date": "2026-12-14",
       "commit": "ba9224d",
@@ -566,126 +650,6 @@
             "description": "replace the pre-release warning with a short v0.x note (#66)",
             "commit": "961f667",
             "hash": "961f66739524c16b003c8d35106702061914d475",
-            "breaking": false,
-            "notes": []
-          }
-        ]
-      }
-    },
-    {
-      "version": "0.2.1",
-      "date": "2026-11-27",
-      "commit": "df51a07",
-      "breaking": false,
-      "groups": {
-        "fixes": [
-          {
-            "type": "fix",
-            "scope": "views",
-            "description": "show a 0% rollout as partial in the admin dashboard (#65)",
-            "commit": "df51a07",
-            "hash": "df51a075b4fe0f4f3550c50b6c3cd8ea66883554",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "fix",
-            "scope": "client",
-            "description": "return description and tags from client feature flag hooks (#43)",
-            "commit": "3bd6b62",
-            "hash": "3bd6b6294a8fe760ddc82c62285b67c6b0e5b51b",
-            "breaking": false,
-            "notes": []
-          }
-        ],
-        "other": [
-          {
-            "type": "docs",
-            "scope": null,
-            "description": "audit README and docs for accuracy and brevity (#64)",
-            "commit": "377f7ab",
-            "hash": "377f7ab515d73e35bc14a77cd319410c15d00ab8",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "ci",
-            "scope": null,
-            "description": "run checks on pull requests (#63)",
-            "commit": "c0b0007",
-            "hash": "c0b00076acf17ed9752c2860ccc436e7d00469aa",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "build",
-            "scope": "lint",
-            "description": "lint TypeScript sources and fix the findings (#62)",
-            "commit": "4713b10",
-            "hash": "4713b10dbc4c48b7fa11b9eca1b66ac27838a700",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "deps",
-            "scope": null,
-            "description": "bump Payload to 3.90, Next to 15.4.11 and refresh dev dependencies (#59)",
-            "commit": "208061c",
-            "hash": "208061c39022760dd003dfafd736c95588303ca2",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "build",
-            "scope": null,
-            "description": "remove unused devDependencies and the stale package-lock.json (#58)",
-            "commit": "67222d5",
-            "hash": "67222d589c8dee715f8384eaf0241d76981fe04c",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "docs",
-            "scope": null,
-            "description": "require Payload 3.56, fix troubleshooting and versioning notes in README (#28)",
-            "commit": "7b06609",
-            "hash": "7b06609f38107922f0d52d41803f22d581838800",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "test",
-            "scope": null,
-            "description": "fix the collectionOverrides spec import after moving it to dev/ (#57)",
-            "commit": "99c58a1",
-            "hash": "99c58a1fd7633b1d7d926dd58d67dab70acbebba",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "test",
-            "scope": null,
-            "description": "cover collectionOverrides pass-through (#39)",
-            "commit": "cc43f81",
-            "hash": "cc43f81eab37270ee2887242d53cb6013fa65f25",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "test",
-            "scope": null,
-            "description": "check flag name is required and unique and enabled is required (#38)",
-            "commit": "d530ce6",
-            "hash": "d530ce67b4cfad04ad5beb2e778f0152eb4029bd",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "test",
-            "scope": null,
-            "description": "check the plugin preserves host collections, views and endpoints (#37)",
-            "commit": "48cb0b7",
-            "hash": "48cb0b7fa4a6d44afbfcb3499faf845b7ea31037",
             "breaking": false,
             "notes": []
           }

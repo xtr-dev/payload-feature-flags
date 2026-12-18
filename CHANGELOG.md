@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.1](https://github.com/xtr-dev/payload-feature-flags/compare/v0.8.0...v0.8.1) - 2026-12-18
+
+### Fixes
+- advertise the MCP tool arguments in full with zod 3 and zod 4 ([#126](https://github.com/xtr-dev/payload-feature-flags/issues/126)) ([a4b7996](https://github.com/xtr-dev/payload-feature-flags/commit/a4b7996c021617992be32ecdb0325a68a4203d5c))
+
+### Other
+- pin the upgrade test to the v1 tag of the shared workflows ([#125](https://github.com/xtr-dev/payload-feature-flags/issues/125)) ([fe33d89](https://github.com/xtr-dev/payload-feature-flags/commit/fe33d896ee117fc1ff008826ee16fd567d5f4f12))
+- run the shared upgrade test ([#124](https://github.com/xtr-dev/payload-feature-flags/issues/124)) ([6d0df95](https://github.com/xtr-dev/payload-feature-flags/commit/6d0df95e9cbe45ce007c279aa9b231538b8d8d12))
+- point to UPGRADING.md for breaking changes instead of naming the latest ([#123](https://github.com/xtr-dev/payload-feature-flags/issues/123)) ([75eb8dc](https://github.com/xtr-dev/payload-feature-flags/commit/75eb8dc020c404283df4fd7b9446b508c8607891))
+- name who does what, split read-twice sentences ([#122](https://github.com/xtr-dev/payload-feature-flags/issues/122)) ([6a277fa](https://github.com/xtr-dev/payload-feature-flags/commit/6a277faa65fbb7b9f6545c3542aa8eecf83ec584))
+- plainer wording, shorter paragraphs, no contractions ([#121](https://github.com/xtr-dev/payload-feature-flags/issues/121)) ([c0862f2](https://github.com/xtr-dev/payload-feature-flags/commit/c0862f25e01e1cc5679d8d043cf4acedb4210f37))
+- add a Works with section to the README ([#120](https://github.com/xtr-dev/payload-feature-flags/issues/120)) ([e163f40](https://github.com/xtr-dev/payload-feature-flags/commit/e163f4077276d2df0a95b0a0af108fea62dc45e9))
+- link the Kiln live demo ([#119](https://github.com/xtr-dev/payload-feature-flags/issues/119)) ([adc04f4](https://github.com/xtr-dev/payload-feature-flags/commit/adc04f440c763fd0ffc35e25db678cb0dc4b9a0f))
+
 ## [0.8.0](https://github.com/xtr-dev/payload-feature-flags/compare/v0.7.0...v0.8.0) - 2026-12-14
 
 ### Breaking
