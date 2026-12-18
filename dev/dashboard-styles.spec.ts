@@ -146,3 +146,73 @@ describe('position of the dashboard heading', () => {
     expect(html).toMatch(/@media \(max-width: ?1024px\)\s*\{\s*\.feature-flags-dashboard\s*\{\s*margin-top: ?5px/)
   })
 })
+
+/**
+ * Resolves `var(--theme-…)` to an RGB triple for the light or the dark theme,
+ * from Payload's colors.scss. That file declares the theme variables for the
+ * light theme first, then again for the dark theme, where it leaves out the
+ * ones that stay the same (such as `--theme-error-500`).
+ */
+const themeColours = () => {
+  const scssDir = path.dirname(createRequire(import.meta.url).resolve('@payloadcms/ui/scss/app.scss'))
+  const scss = readFileSync(path.join(scssDir, 'colors.scss'), 'utf8')
+  const base = new Map<string, number[]>()
+  for (const match of scss.matchAll(/(--color-[\w-]+)\s*:\s*rgb\((\d+),\s*(\d+),\s*(\d+)\)/g)) {
+    base.set(match[1], [Number(match[2]), Number(match[3]), Number(match[4])])
+  }
+  const light = new Map<string, number[]>()
+  const dark = new Map<string, number[]>()
+  for (const match of scss.matchAll(/(--theme-[\w-]+)\s*:\s*var\((--color-[\w-]+)\)/g)) {
+    const target = light.has(match[1]) ? dark : light
+    const rgb = base.get(match[2])
+    if (rgb) {
+      target.set(match[1], rgb)
+    }
+  }
+  for (const [name, rgb] of light) {
+    if (!dark.has(name)) {
+      dark.set(name, rgb)
+    }
+  }
+  return { dark, light }
+}
+
+/** WCAG 2 contrast ratio of two RGB colours. */
+const contrast = (a: number[], b: number[]): number => {
+  const luminance = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => {
+      const c = v / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+describe('contrast of the logged-out notice', () => {
+  test('the text and the login button reach 4.5:1 in the light and the dark theme', async () => {
+    const html = renderToString(
+      await renderFeatureFlagsOverview({ collectionSlug: 'feature-flags', payload: {}, permissions: undefined, user: null }),
+    )
+    // The variable a declaration refers to, or the keyword `white`.
+    const variable = (style: string, property: string): string =>
+      new RegExp(`(?:^|;)${property}:(?:var\\((--[\\w-]+)\\)|(white))`).exec(style)?.slice(1).find(Boolean) ?? ''
+    const boxStyle = /^<div style="([^"]*)"/.exec(html)?.[1] ?? ''
+    const paragraphStyle = /<p style="([^"]*)"/.exec(html)?.[1] ?? ''
+    const buttonStyle = /<a [^>]*style="([^"]*)"/.exec(html)?.[1] ?? ''
+
+    // Text in the paragraph takes the box's colour unless it sets its own.
+    const pairs = [
+      ['body text', variable(paragraphStyle, 'color') || variable(boxStyle, 'color'), variable(boxStyle, 'background-color')],
+      ['login button', variable(buttonStyle, 'color'), variable(buttonStyle, 'background-color')],
+    ]
+    for (const [theme, colours] of Object.entries(themeColours())) {
+      for (const [label, text, background] of pairs) {
+        const resolve = (name: string) => (name === 'white' ? [255, 255, 255] : colours.get(name))
+        const ratio = contrast(resolve(text)!, resolve(background)!)
+        expect(ratio, `${label} in the ${theme} theme`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})

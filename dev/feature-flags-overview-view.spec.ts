@@ -27,7 +27,11 @@ vi.mock('@payloadcms/ui', () => ({ SetStepNav }))
 vi.mock('next/headers.js', () => ({ headers: () => Promise.resolve(new Headers({ cookie: 'payload-token=t' })) }))
 
 const { default: FeatureFlagsOverviewView } = await import('../src/views/FeatureFlagsOverviewView.js')
-const { default: FeatureFlagsView } = await import('../src/views/FeatureFlagsView.js')
+const { default: FeatureFlagsListView } = await import('../src/views/FeatureFlagsView.js')
+// The list view renders the breadcrumb setter before its content; most tests
+// below only look at the content.
+const FeatureFlagsView = async (props: ListViewServerProps): Promise<any> =>
+  contentOf(await FeatureFlagsListView(props))
 
 // Stands for Payload's own strategy, which reads the session cookie.
 const authStrategies = [{ name: 'test', authenticate: () => Promise.resolve({ user: { id: 'admin-1', role: 'admin' } }) }]
@@ -187,6 +191,34 @@ describe('FeatureFlagsOverviewView (admin template around the root view)', () =>
 // logged-in list-view visitor would see Authentication Required the same way
 // the root view used to.
 describe('FeatureFlagsView (collection list view props)', () => {
+  // Payload's own list view names the collection in the header; a custom list
+  // view has to set that breadcrumb itself.
+  test('sets the collection name as the breadcrumb', async () => {
+    const element: any = await FeatureFlagsListView({
+      ...makeListProps({}),
+      collectionConfig: { slug: 'feature-flags', labels: { plural: 'Feature Flags', singular: 'Feature Flag' } },
+    } as unknown as ListViewServerProps)
+    const [stepNav] = element.props.children
+
+    expect(stepNav.type).toBe(SetStepNav)
+    expect(stepNav.props.nav).toEqual([{ label: 'Feature Flags' }])
+  })
+
+  test('resolves a plural label given as a function or per language', async () => {
+    const navOf = async (plural: unknown) => {
+      const element: any = await FeatureFlagsListView({
+        ...makeListProps({}),
+        collectionConfig: { slug: 'feature-flags', labels: { plural } },
+        i18n: { language: 'nl', t: (key: string) => key },
+      } as unknown as ListViewServerProps)
+      return element.props.children[0].props.nav
+    }
+
+    expect(await navOf(() => 'Vlaggen')).toEqual([{ label: 'Vlaggen' }])
+    // A label per language is passed on as is: the step nav picks the language.
+    expect(await navOf({ en: 'Flags', nl: 'Vlaggen' })).toEqual([{ label: { en: 'Flags', nl: 'Vlaggen' } }])
+  })
+
   test('renders the dashboard for a logged-in user with read access', async () => {
     const element: any = await FeatureFlagsView(makeListProps({}))
 
