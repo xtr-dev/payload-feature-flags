@@ -75,7 +75,12 @@ const rest = async (method: 'GET' | 'PATCH', route: string, visitor: Visitor, bo
 /** The list the dashboard's Refresh button loads for the visitor. */
 const restList = async (visitor: Visitor) => rest('GET', '/feature-flags?limit=1000&sort=name', visitor)
 
-type DashboardProps = { canUpdate: boolean; collectionSlug: string; initialFlags?: Array<Record<string, unknown>> }
+type DashboardProps = {
+  canUpdate: boolean
+  collectionSlug: string
+  initialFlags?: Array<Record<string, unknown>>
+  lockedFlagIds?: Array<number | string>
+}
 
 /** The dashboard element inside what a view returned, or undefined when the view rendered a notice. */
 const findDashboard = (node: unknown): ReactElement<DashboardProps> | undefined => {
