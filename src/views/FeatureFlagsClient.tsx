@@ -772,6 +772,10 @@ const FeatureFlagsClientComponent = ({
                       textAlign: 'center'
                     }}>
                       <input
+                        // Names each row's checkbox after its flag, as the
+                        // Rollout field next to it is, so a screen reader can
+                        // tell the rows apart.
+                        aria-label={`Enabled: ${flag.name}`}
                         checked={flag.enabled}
                         disabled={!canUpdate || saving === flag.id}
                         onChange={(e) => {
