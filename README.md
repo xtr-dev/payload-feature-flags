@@ -130,7 +130,7 @@ All xtr-dev plugins are listed on [plugins.xtr.dev](https://plugins.xtr.dev/).
 
 [UPGRADING.md](https://github.com/xtr-dev/payload-feature-flags/blob/main/UPGRADING.md) says what to change for each version, and the [changelog](https://github.com/xtr-dev/payload-feature-flags/blob/main/CHANGELOG.md) lists every change.
 
-UPGRADING.md lists the breaking changes of each version, newest first. One of them changes who can edit flags: since 0.4.0 only users of the admin auth collection can create, change and delete flags, where before any logged-in user of any auth collection could. The 0.4.0 section has the snippet that restores the old behaviour.
+UPGRADING.md lists the breaking changes of each version, newest first, and the patch releases that changed a behaviour an app may rely on. One of them changes who can edit flags: since 0.4.0 only users of the admin auth collection can create, change and delete flags, where before any logged-in user of any auth collection could. The 0.4.0 section has the snippet that restores the old behaviour.
 
 **v0.x:** minor versions may contain breaking changes until 1.0. Read the upgrade notes before you move to a new minor version.
 
