@@ -249,6 +249,28 @@ describe('variant weight validation', () => {
     await expect(create([60, 50])).rejects.toThrow(/variants/i)
   })
 
+  // Payload skips a field's validation while its admin condition is false, and
+  // the variants field is only shown for an enabled flag. A switched-off flag
+  // must still be refused weights that cannot work once it is switched on.
+  test('rejects a total above 100 on a switched-off flag, on create and on update', async () => {
+    await expect(
+      payload.create({
+        collection: 'feature-flags',
+        data: { ...base(), enabled: false, variants: [{ name: 'a', weight: 80 }, { name: 'b', weight: 80 }] },
+      }),
+    ).rejects.toThrow(/variants/i)
+
+    const off = await payload.create({ collection: 'feature-flags', data: { ...base(), enabled: false } })
+    created.push(off.id)
+    await expect(
+      payload.update({
+        id: off.id,
+        collection: 'feature-flags',
+        data: { variants: [{ name: 'a', weight: 80 }, { name: 'b', weight: 80 }] },
+      }),
+    ).rejects.toThrow(/variants/i)
+  })
+
   test('rejects a negative weight', async () => {
     await expect(create([-10, 50])).rejects.toThrow(/weight/i)
   })
@@ -341,6 +363,15 @@ describe('rollout percentage validation', () => {
     expect(status).toBe(400)
     const { docs } = await payload.find({ collection: 'feature-flags', where: { name: { equals: data.name } } })
     expect(docs).toEqual([])
+  })
+
+  // The percentage field is only shown for an enabled flag, and Payload skips
+  // the validation of a field whose admin condition is false.
+  test('a switched-off flag is refused text or a value above 100', async () => {
+    const create = (rolloutPercentage: unknown) =>
+      payload.create({ collection: 'feature-flags', data: { ...base(), enabled: false, rolloutPercentage } })
+    await expect(create(150)).rejects.toThrow(/rollout ?percentage/i)
+    await expect(create('abc')).rejects.toThrow(/rollout ?percentage/i)
   })
 
   test('the Local API refuses text and NaN', async () => {
