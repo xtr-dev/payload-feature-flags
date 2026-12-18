@@ -2,6 +2,8 @@
 
 What to change in your app for each version with breaking changes, newest first. Minor versions may contain breaking changes until 1.0.
 
+A few patch releases are listed too. They changed a behaviour that an app may rely on, such as what a save accepts or the text of an error, so check them when you upgrade past them.
+
 ## To 0.8.0
 
 A new entry point, `@xtr-dev/payload-feature-flags/mcp`, makes the flags usable through `@payloadcms/plugin-mcp`. It is an addition: nothing changes for an app that does not import it.

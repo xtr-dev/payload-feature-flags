@@ -1,9 +1,11 @@
 import type { ListViewServerProps } from 'payload'
 
+import { SetStepNav } from '@payloadcms/ui'
 // The .js suffix matches how @payloadcms/next imports next/* modules: next has
 // no exports map, so NodeNext resolution needs the file name.
 import { headers as getHeaders } from 'next/headers.js'
 import { executeAuthStrategies } from 'payload'
+import React from 'react'
 
 import { type FlagsRequester, renderFeatureFlagsOverview } from './renderFeatureFlagsOverview.js'
 
@@ -28,9 +30,9 @@ async function identifyVisitor(payload: ListViewServerProps['payload']): Promise
 // For the root /admin/feature-flags-overview view see FeatureFlagsOverviewView.tsx,
 // which gets a different prop shape and derives the same values differently.
 export default async function FeatureFlagsView(props: ListViewServerProps) {
-  const { collectionConfig, payload, permissions, user } = props
+  const { collectionConfig, i18n, payload, permissions, user } = props
 
-  return renderFeatureFlagsOverview({
+  const content = await renderFeatureFlagsOverview({
     collectionSlug: collectionConfig.slug,
     payload,
     permissions,
@@ -39,4 +41,21 @@ export default async function FeatureFlagsView(props: ListViewServerProps) {
     requester: user ? await identifyVisitor(payload) : null,
     user,
   })
+
+  // Payload's own list view puts the collection's plural label in the header
+  // breadcrumb; a custom list view replaces it and has to do the same. A label
+  // function is called here, because a function cannot be passed to the
+  // client component. A static label, also one per language, is passed on.
+  const plural = collectionConfig.labels?.plural
+  const label =
+    typeof plural === 'function'
+      ? plural({ i18n, t: i18n?.t } as Parameters<typeof plural>[0])
+      : (plural ?? collectionConfig.slug)
+
+  return (
+    <>
+      <SetStepNav nav={[{ label }]} />
+      {content}
+    </>
+  )
 }

@@ -152,11 +152,15 @@ export async function renderFeatureFlagsOverview({
     })
 
     return (
+      // Text and button colours are picked for a contrast of at least 4.5:1
+      // on the notice's background in both the light and the dark theme
+      // (dev/dashboard-styles.spec.ts measures it): error-500 reaches only
+      // about 4:1 there, and white on error-500 about 4.1:1.
       <div style={{
         backgroundColor: 'var(--theme-error-50)',
         border: '1px solid var(--theme-error-200)',
         borderRadius: '0.5rem',
-        color: 'var(--theme-error-500)',
+        color: 'var(--theme-error-750)',
         margin: '2rem 0',
         padding: '2rem',
         textAlign: 'center'
@@ -170,9 +174,9 @@ export async function renderFeatureFlagsOverview({
         <a
           href={loginURL}
           style={{
-            backgroundColor: 'var(--theme-error-500)',
+            backgroundColor: 'var(--theme-error-650)',
             borderRadius: '0.375rem',
-            color: 'white',
+            color: 'var(--theme-error-50)',
             display: 'inline-block',
             fontWeight: '500',
             padding: '0.75rem 1.5rem',

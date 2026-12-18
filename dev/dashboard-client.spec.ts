@@ -145,6 +145,18 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
+describe('Enabled checkbox of the dashboard', () => {
+  // A screen reader lists every row's checkbox; without a name they are all
+  // read as the same unnamed checkbox.
+  test('is named after its flag', async () => {
+    const api = createApi()
+    await mount(api)
+
+    const { name } = api.flag
+    expect(container.querySelector(`input[type="checkbox"][aria-label="Enabled: ${name}"]`)).toBe(enabledBox())
+  })
+})
+
 describe('Rollout % field of the dashboard', () => {
   test('typing 75 over 50 stores nothing until the field is left, then stores 75 once', async () => {
     const api = createApi()
