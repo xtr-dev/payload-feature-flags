@@ -3,6 +3,54 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.8.2",
+      "date": "2026-12-18",
+      "commit": "552ef03",
+      "breaking": false,
+      "groups": {
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "disable the dashboard fields of flags a query-based update rule leaves out (#130)",
+            "commit": "552ef03",
+            "hash": "552ef03ea5b42395adb6d3cf04ffb9a0e436132b",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "dashboard breadcrumb in the list view, checkbox names and notice contrast (#129)",
+            "commit": "c7cdc6c",
+            "hash": "c7cdc6c0fedffad80f09fa38d0ff8fc58ef5cb83",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "validate rollout percentage and variant weights on a switched-off flag (#127)",
+            "commit": "d130bde",
+            "hash": "d130bde0bb3d234ab3149092388cc6299f2af2dc",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "say that UPGRADING.md also lists patch releases that change behaviour (#128)",
+            "commit": "a2469e6",
+            "hash": "a2469e60b7a57acf2d23ebd2ac1bd99b5061852d",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.8.1",
       "date": "2026-12-18",
       "commit": "a4b7996",
@@ -600,56 +648,6 @@
             "description": "rewrite the README around evaluation rules, access defaults and a verified quick start (#70)",
             "commit": "9a785ad",
             "hash": "9a785ad0deab46357226cac72b2301a86c631b2f",
-            "breaking": false,
-            "notes": []
-          }
-        ]
-      }
-    },
-    {
-      "version": "0.3.0",
-      "date": "2026-11-27",
-      "commit": "0aa1444",
-      "breaking": true,
-      "groups": {
-        "breaking": [
-          {
-            "type": "fix",
-            "scope": "types",
-            "description": "make the root FeatureFlag type match what helpers return and add FeatureFlagDocument (#67)",
-            "commit": "ed3fd3d",
-            "hash": "ed3fd3da0e0acb62918cbc0dc7d46cb2749490f2",
-            "breaking": true,
-            "notes": []
-          }
-        ],
-        "fixes": [
-          {
-            "type": "fix",
-            "scope": "types",
-            "description": "make the root FeatureFlag type match what helpers return and add FeatureFlagDocument (#67)",
-            "commit": "ed3fd3d",
-            "hash": "ed3fd3da0e0acb62918cbc0dc7d46cb2749490f2",
-            "breaking": true,
-            "notes": []
-          }
-        ],
-        "other": [
-          {
-            "type": "deps",
-            "scope": null,
-            "description": "move the dev environment to Next 16.4 and Payload 3.94 (#68)",
-            "commit": "0aa1444",
-            "hash": "0aa1444b209f3304e6fe550671c34b5f0751094f",
-            "breaking": false,
-            "notes": []
-          },
-          {
-            "type": "docs",
-            "scope": null,
-            "description": "replace the pre-release warning with a short v0.x note (#66)",
-            "commit": "961f667",
-            "hash": "961f66739524c16b003c8d35106702061914d475",
             "breaking": false,
             "notes": []
           }

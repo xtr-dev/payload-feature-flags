@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.2](https://github.com/xtr-dev/payload-feature-flags/compare/v0.8.1...v0.8.2) - 2026-12-18
+
+### Fixes
+- disable the dashboard fields of flags a query-based update rule leaves out ([#130](https://github.com/xtr-dev/payload-feature-flags/issues/130)) ([552ef03](https://github.com/xtr-dev/payload-feature-flags/commit/552ef03ea5b42395adb6d3cf04ffb9a0e436132b))
+- dashboard breadcrumb in the list view, checkbox names and notice contrast ([#129](https://github.com/xtr-dev/payload-feature-flags/issues/129)) ([c7cdc6c](https://github.com/xtr-dev/payload-feature-flags/commit/c7cdc6c0fedffad80f09fa38d0ff8fc58ef5cb83))
+- validate rollout percentage and variant weights on a switched-off flag ([#127](https://github.com/xtr-dev/payload-feature-flags/issues/127)) ([d130bde](https://github.com/xtr-dev/payload-feature-flags/commit/d130bde0bb3d234ab3149092388cc6299f2af2dc))
+
+### Other
+- say that UPGRADING.md also lists patch releases that change behaviour ([#128](https://github.com/xtr-dev/payload-feature-flags/issues/128)) ([a2469e6](https://github.com/xtr-dev/payload-feature-flags/commit/a2469e60b7a57acf2d23ebd2ac1bd99b5061852d))
+
 ## [0.8.1](https://github.com/xtr-dev/payload-feature-flags/compare/v0.8.0...v0.8.1) - 2026-12-18
 
 ### Fixes
