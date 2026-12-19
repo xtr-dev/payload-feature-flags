@@ -6,9 +6,9 @@ You read flags with server functions, or with React hooks in client components, 
 
 A flag has three independent parts:
 
-- **`enabled`** is the switch. When it is off, every helper and hook treats the flag as off for everyone.
-- **Rollout** (`rolloutPercentage`, 0 to 100) is the share of users who get an enabled flag. An empty value means everyone and 0 means nobody.
-- **Variants** are named alternatives with a weight each, for showing different users different versions. Evaluating a flag gives you the variant's name.
+- `enabled` is the switch. When it is off, every helper and hook treats the flag as off for everyone.
+- The rollout (`rolloutPercentage`, 0 to 100) is the share of users who get an enabled flag. An empty value means everyone and 0 means nobody.
+- Variants are named alternatives with a weight each, for showing different users different versions. Evaluating a flag gives you the variant's name.
 
 A flag and each of its variants can also carry `metadata`, a free-form JSON value for your own code. The plugin does not read it.
 
