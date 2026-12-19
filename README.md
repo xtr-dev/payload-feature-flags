@@ -15,29 +15,6 @@ Feature flags for Payload CMS v3, stored in a collection in your own database an
 
 <p align="center"><img src="https://raw.githubusercontent.com/xtr-dev/payload-feature-flags/main/.github/assets/screenshots/flags-overview.png" width="820" alt="The plugin's dashboard in the Payload admin panel, under the panel's header with the breadcrumb Feature Flags Overview: a table of six flags with their status, description, enabled checkbox, rollout percentage, variant count and tags, and totals underneath."></p>
 
-The plugin does not record which user saw which variant, so it has no analytics or experiment results, and it has no targeting rules other than the percentage, no scheduling and no per-environment values.
-
-## Live demo
-
-[Kiln](https://kiln.xtr.dev/) is a demo site for a made-up ceramics studio, built on Payload with this plugin and five other xtr-dev plugins. Flags pick one of two variants of the hero on the [homepage](https://kiln.xtr.dev/) (60/40), switch [/gift-cards](https://kiln.xtr.dev/gift-cards) and [/shop](https://kiln.xtr.dev/shop) on and off, show a banner on the shop and roll a new booking form out to half of the members.
-
-The flag panel on [/showcase#feature-flags](https://kiln.xtr.dev/showcase#feature-flags) shows what was decided for your browser and lets you preview the other hero variant.
-
-Kiln records views and clicks itself for an experiment results page in its admin panel. That page is part of the site, not of this plugin. The plugin is configured in [`src/plugins/featureFlags.ts`](https://github.com/xtr-dev/payload-showcase/blob/main/src/plugins/featureFlags.ts).
-
-## Requirements
-
-| | |
-| --- | --- |
-| Peer dependencies | `payload`, `@payloadcms/next` and `@payloadcms/ui` ^3.56.0, `next` >=15.2.3, `react` ^19.1.0 |
-| Node.js | ^22.23.5, ^24.22.3 or >=26.13.1 |
-| Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
-| Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only, and the upgrade from the last published version on SQLite, Postgres and MongoDB. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/limits.md). |
-| Optional peer dependencies | `@payloadcms/plugin-mcp` ^3.88.0 and `zod` ^3.25.0 or ^4.0.0, only for the [`/mcp` entry point](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md) |
-| Environment variables | None |
-
-The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`. When the dashboard replaces the collection's list view, it reads the visitor's request headers from Next.js. The plugin's `cache` option ([Caching](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md)) uses the Next.js data cache.
-
 ## Quick start
 
 1. Install the package.
@@ -97,11 +74,18 @@ The dashboard is part of Payload's admin panel, which needs Next.js and `@payloa
 
    The page shows `new-checkout is on`. Untick **Enabled**, save and reload, and it shows `off`.
 
-Before you build on this, check three things:
+## Requirements
 
-- **Who can read and change flags.** Users of the admin auth collection (`admin.user`, `users` by default) can create, change and delete flags. Any logged-in user of any auth collection, customers included, can read whole flags over the REST and GraphQL API, with percentages, weights and the free-form `metadata` field. [Access control](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/access-control.md) shows how to restrict reading and how to let logged-out visitors use the React hooks. The helpers are not affected by access rules.
-- **`isFeatureEnabled` and `getUserVariant` ignore the rollout percentage.** For an enabled flag at 10% or at 0%, `isFeatureEnabled` returns `true`, and `getUserVariant` returns a variant to users outside the rollout too. For a flag with a percentage, check `isUserInRollout` first.
-- **Static pages.** The helpers do not make a route dynamic. See [Static rendering](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/server-helpers.md#static-rendering).
+| | |
+| --- | --- |
+| Peer dependencies | `payload`, `@payloadcms/next` and `@payloadcms/ui` ^3.56.0, `next` >=15.2.3, `react` ^19.1.0 |
+| Node.js | ^22.23.5, ^24.22.3 or >=26.13.1 |
+| Next.js | The version your Payload release requires. Tested with Next.js 16.4 and Payload 3.94. |
+| Database | Any Payload database adapter. The plugin adds one collection with standard field types. CI runs the test suite on SQLite only, and the upgrade from the last published version on SQLite, Postgres and MongoDB. The suite was also run by hand on Postgres 16 and MongoDB 7 with Payload 3.94: see [Limits and caveats](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/limits.md). |
+| Optional peer dependencies | `@payloadcms/plugin-mcp` ^3.88.0 and `zod` ^3.25.0 or ^4.0.0, only for the [`/mcp` entry point](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/mcp.md) |
+| Environment variables | None |
+
+The dashboard is part of Payload's admin panel, which needs Next.js and `@payloadcms/next`. When the dashboard replaces the collection's list view, it reads the visitor's request headers from Next.js. The plugin's `cache` option ([Caching](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/custom-cache.md)) uses the Next.js data cache.
 
 ## What it covers
 
@@ -121,6 +105,26 @@ Each topic has its own page in [`docs/`](https://github.com/xtr-dev/payload-feat
 - [Limits and caveats](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/limits.md) and [Troubleshooting](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/troubleshooting.md).
 
 The full manual, with all of these pages, is at [plugins.xtr.dev/feature-flags](https://plugins.xtr.dev/feature-flags/).
+
+## Limits
+
+The plugin does not record which user saw which variant, so it has no analytics or experiment results. It has no targeting rules other than the percentage, no scheduling and no per-environment values. A flag has one value per database.
+
+Before you build on the quick start, check three things:
+
+- Who can read and change flags. Users of the admin auth collection (`admin.user`, `users` by default) can create, change and delete flags. Any logged-in user of any auth collection, customers included, can read whole flags over the REST and GraphQL API, with percentages, weights and the free-form `metadata` field. [Access control](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/access-control.md) shows how to restrict reading and how to let logged-out visitors use the React hooks. The helpers are not affected by access rules.
+- `isFeatureEnabled` and `getUserVariant` ignore the rollout percentage. For an enabled flag at 10% or at 0%, `isFeatureEnabled` returns `true`, and `getUserVariant` returns a variant to users outside the rollout too. For a flag with a percentage, check `isUserInRollout` first.
+- Static pages: the helpers do not make a route dynamic. See [Static rendering](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/server-helpers.md#static-rendering).
+
+[Limits and caveats](https://github.com/xtr-dev/payload-feature-flags/blob/main/docs/limits.md) lists the rest.
+
+## Live demo
+
+[Kiln](https://kiln.xtr.dev/) is a demo site for a made-up ceramics studio, built on Payload with this plugin and five other xtr-dev plugins. Flags pick one of two variants of the hero on the [homepage](https://kiln.xtr.dev/) (60/40), switch [/gift-cards](https://kiln.xtr.dev/gift-cards) and [/shop](https://kiln.xtr.dev/shop) on and off, show a banner on the shop and roll a new booking form out to half of the members.
+
+The flag panel on [/showcase#feature-flags](https://kiln.xtr.dev/showcase#feature-flags) shows what was decided for your browser and lets you preview the other hero variant.
+
+Kiln records views and clicks itself for an experiment results page in its admin panel. That page is part of the site, not of this plugin. The plugin is configured in [`src/plugins/featureFlags.ts`](https://github.com/xtr-dev/payload-showcase/blob/main/src/plugins/featureFlags.ts).
 
 ## Works with
 

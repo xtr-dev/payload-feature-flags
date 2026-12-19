@@ -15,11 +15,13 @@ pnpm add @payloadcms/plugin-mcp zod
 Install the release of `@payloadcms/plugin-mcp` with the same version number as your `payload`. Each release of it accepts exactly that Payload version.
 
 ```typescript
+import { buildConfig } from 'payload'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { payloadFeatureFlags } from '@xtr-dev/payload-feature-flags'
 import { featureFlagsMcp } from '@xtr-dev/payload-feature-flags/mcp'
 
 export default buildConfig({
+  // ...
   plugins: [
     payloadFeatureFlags(),
     mcpPlugin(featureFlagsMcp()),
@@ -169,7 +171,7 @@ Arguments, all optional: `enabled` (boolean), `tag` (string), `hasRollout` (bool
 {"flags":[{"name":"new-checkout","enabled":true,"rolloutPercentage":30,"variants":[{"name":"control","weight":50},{"name":"one-page","weight":50}],"tags":["checkout"]}],"total":1}
 ```
 
-The flags are sorted by name. `total` counts every match and `flags` holds the first `limit`. The tool reads at most 500 flags and adds a `truncated` line when it reached that number.
+The flags are sorted by name. `total` counts every match and `flags` holds the first `limit`. When there are more matches than `limit`, the output has a `note` field that says so. The tool reads at most 500 flags and adds a `truncated` field when it reached that number, because `total` can then be too low.
 
 ### `featureFlags_evaluate`
 
