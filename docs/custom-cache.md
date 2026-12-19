@@ -42,17 +42,28 @@ An in-memory cache for a single server process:
 ```typescript
 import { type FeatureFlagsCache, payloadFeatureFlags } from '@xtr-dev/payload-feature-flags'
 
-const entries = new Map<string, unknown>()
+const TTL_MS = 60_000
+const entries = new Map<string, { expires: number; value: unknown }>()
+// Counts the calls of invalidate(). A load that started before the latest one may have read a
+// flag as it was before the change, so wrap() returns its result but does not store it.
+let generation = 0
 
 const cache: FeatureFlagsCache = {
   async wrap(key, load) {
     const id = key.join('\u0000')
-    if (!entries.has(id)) {
-      entries.set(id, await load()) // when load() throws, nothing is stored
+    const entry = entries.get(id)
+    if (entry && entry.expires > Date.now()) {
+      return entry.value as Awaited<ReturnType<typeof load>>
     }
-    return entries.get(id) as Awaited<ReturnType<typeof load>>
+    const started = generation
+    const value = await load() // when load() throws, nothing is stored
+    if (started === generation) {
+      entries.set(id, { expires: Date.now() + TTL_MS, value })
+    }
+    return value
   },
   invalidate() {
+    generation += 1
     entries.clear()
   },
 }
@@ -60,7 +71,9 @@ const cache: FeatureFlagsCache = {
 payloadFeatureFlags({ cache })
 ```
 
-This example never expires entries. A flag changed by a direct database write, or by another process or server instance, keeps its cached value until the process restarts, which is the same limit that `revalidate: false` has.
+A lookup can be reading the database while a flag changes. Without the `generation` check, that lookup would store the old value after `invalidate()` cleared the cache, and the old value would stay until the next change.
+
+The plugin calls `invalidate()` from an `afterChange` hook, which runs before the change is committed. A lookup that starts between that call and the commit can still read and store the old value. The 60-second expiry bounds how long it stays. The same expiry bounds changes the hooks never see: direct database writes, and writes from another process or server instance.
 
 ### What the plugin passes to `wrap`
 
