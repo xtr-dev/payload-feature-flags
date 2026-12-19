@@ -9,20 +9,29 @@ The plugin's default access rules for the collection are:
 
 Every user of the admin auth collection can change flags, whatever role fields you gave that collection. Users of other auth collections, such as customers or members, can read whole flags but get `403 Forbidden` on writes. Logged-out visitors cannot read flags over the REST or GraphQL API. By default the [client hooks](client-hooks.md) read the REST API, so for a logged-out visitor they return an error and every flag reads as off.
 
-Set your own rules through the `collectionOverrides.access` plugin option. Operations you leave out keep the plugin's defaults.
+Set your own rules through the `collectionOverrides.access` plugin option. Operations you leave out keep the plugin's defaults, so a policy of your own sets all four. This one gives flags to staff only: users of `users` read them, and of those only admins change them, here with a `role` field of your own on `users`.
 
 ```typescript
+import type { Access } from 'payload'
+
+// Staff are the users of `users`, the admin auth collection.
+const isStaff: Access = ({ req: { user } }) => user?.collection === 'users'
+const isStaffAdmin: Access = ({ req: { user } }) => user?.collection === 'users' && user.role === 'admin'
+
 payloadFeatureFlags({
   collectionOverrides: {
     access: {
-      // Keep whole flags (percentages, weights, metadata) away from customers.
-      read: ({ req: { user } }) => user?.collection === 'users',
-      // Narrow changes further, here with a `role` field of your own on `users`.
-      update: ({ req: { user } }) => user?.collection === 'users' && user.role === 'admin',
+      // Keeps whole flags (percentages, weights, metadata) away from customers.
+      read: isStaff,
+      create: isStaffAdmin,
+      update: isStaffAdmin,
+      delete: isStaffAdmin,
     },
   },
 })
 ```
+
+With this policy, an admin can do everything and other staff can only read. Customers and logged-out visitors cannot read or change flags: the REST API answers `403 Forbidden`.
 
 To let logged-out visitors use the client hooks, choose one of:
 
