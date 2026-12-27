@@ -46,11 +46,10 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm copyfiles && pnpm build:types && pnpm build:swc",
+    "build": "pnpm build:types && pnpm build:swc",
     "build:swc": "swc ./src -d ./dist --config-file .swcrc --strip-leading-paths",
     "build:types": "tsc --outDir dist --rootDir ./src",
     "clean": "rimraf --glob \"{dist,*.tsbuildinfo}\"",
-    "copyfiles": "node scripts/copy-assets.mjs",
     "dev": "next dev dev",
     "dev:build": "next build dev",
     "dev:generate-importmap": "pnpm dev:payload generate:importmap",
@@ -131,6 +130,5 @@
       "@eslint/plugin-kit@<0.3.4": "^0.3.4"
     }
   },
-  "registry": "https://registry.npmjs.org/",
   "packageManager": "pnpm@10.12.4+sha512.5ea8b0deed94ed68691c9bad4c955492705c5eeb8a87ef86bc62c74a26b037b08ff9570f108b2e4dbd1dd1a9186fea925e527f141c648e85af45631074680184"
 }

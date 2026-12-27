@@ -33,8 +33,8 @@
     "dev/payload-types.ts"
   ],
   "ignoreDependencies": [
-    // The formatter editors run on save (.vscode/settings.json,
-    // .prettierrc.json). No script calls it.
+    // The formatter configured in .prettierrc.json, run from editors.
+    // No script calls it.
     "prettier"
   ]
 }
